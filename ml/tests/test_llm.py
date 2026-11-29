@@ -120,3 +120,53 @@ def test_ask_all_resumes_and_writes_one_line_per_ticket(tmp_path):
     assert [r["id"] for r in lines] == ["a", "b"]
     assert lines[1]["answer"] == [1, 0.8]
     assert len(client.seen) == 1  # "a" was already answered
+
+
+def _rows(n_new=40, n_dup=10, seed=0):
+    rng = np.random.default_rng(seed)
+    rows = []
+    for k in range(n_new + n_dup):
+        dup = k < n_dup
+        rows.append({
+            "split": "test", "id": f"t{k}", "jira": "Apache", "project": f"Apache/P{k % 5}", "window": 500,
+            "has_answer": dup, "right": 0, "top1": float(rng.normal(30 if dup else 10, 3)), "margin": 1.0,
+            "entropy": 1.0, "summaryWords": 8.0, "hasDescription": 1.0, "logWindow": 6.2,
+            "summaryOverlap": 0.9 if dup else 0.2, "logTopAgeDays": 3.0,
+        })
+    return rows
+
+
+def _policy(threshold=0.5):
+    from hedge.features import FEATURE_NAMES
+
+    weights = {n: 0.0 for n in FEATURE_NAMES}
+    weights["summaryOverlap"] = -10.0
+    return {"clear": {"minWindow": 30, "model": {"bias": 5.0, "weights": weights},
+                      "budgets": [{"alpha": 0.03, "calibrated": True, "threshold": threshold},
+                                  {"alpha": 0.02, "calibrated": False, "threshold": None}]}}
+
+
+def test_population_keeps_test_tickets_hedge_could_act_on():
+    rows = [
+        {"split": "test", "jira": "Apache", "window": 30},
+        {"split": "test", "jira": "Apache", "window": 29},
+        {"split": "test", "jira": "Mojang", "window": 900},
+        {"split": "calibration", "jira": "Apache", "window": 900},
+    ]
+    assert llm.population(rows, min_window=30) == [rows[0]]
+
+
+def test_summary_scores_both_on_the_same_weighted_tickets():
+    rows = _rows()
+    # The agent calls every ticket new with 99% confidence, duplicates included.
+    s = llm.summarize(rows, [1.0] * len(rows), [0.99] * len(rows), _policy(), alphas=(0.02, 0.03), n_boot=50)
+    assert s["tickets"] == 50 and s["duplicates"] == 10
+    by = {b["alpha"]: b for b in s["budgets"]}
+    assert by[0.02]["hedge"] is None  # not certified, so Hedge asks about everything
+    assert by[0.03]["hedge"]["error"][0] == pytest.approx(0.0)  # gate separates the synthetic dups
+    assert by[0.03]["hedge"]["coverage"][0] == pytest.approx(0.8)
+    # At its word the agent clears everything, so its error is the duplicate rate.
+    assert by[0.03]["llm_at_its_word"]["coverage"][0] == pytest.approx(1.0)
+    assert by[0.03]["llm_at_its_word"]["error"][0] == pytest.approx(0.2)
+    assert s["llm_says_new_on_duplicates"] == pytest.approx(1.0)
+    assert "Agent at its word" in llm.render(s)

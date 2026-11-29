@@ -198,3 +198,180 @@ def read_policy(path: Path) -> dict:
     text = Path(path).read_text()
     body = text[text.index("export default") + len("export default"):].strip().rstrip(";")
     return json.loads(body)
+
+
+ALPHAS = (0.02, 0.025, 0.03)
+SHOW = 5  # earlier issues shown to the model
+
+
+def population(rows: Sequence[dict], min_window: int, exclude: Iterable[str] = ("Mojang",)) -> list[dict]:
+    """Test tickets Hedge could act on: outside the excluded Jiras and with a full enough
+    window. Below the minimum window Hedge always asks, so comparing there says nothing."""
+    skip = set(exclude)
+    return [r for r in rows if r["split"] == "test" and r["jira"] not in skip and r["window"] >= min_window]
+
+
+def summarize(
+    rows: Sequence[dict], weights, llm_new, policy: dict, alphas=ALPHAS, n_boot: int = 1000, seed: int = 0
+) -> dict:
+    """Hedge's certified gate against the agent's stated confidence on the same tickets."""
+    from .metrics import cluster_bootstrap_ci
+    from .report import baseline_scores, gate_scores
+
+    clear = policy["clear"]
+    wt = np.asarray(weights, dtype=float)
+    wrong = np.array([float(r["has_answer"]) for r in rows])
+    scores = {
+        "hedge": gate_scores(clear, rows),
+        "llm": np.asarray(llm_new, dtype=float),
+        "bm25": baseline_scores("clear", rows),
+    }
+    projects = [r["project"] for r in rows]
+
+    def ci(fn):
+        return cluster_bootstrap_ci(fn, projects, n_boot=n_boot, seed=seed)
+
+    def sub(x, idx):
+        return x[idx]
+
+    out: dict = {
+        "tickets": len(rows),
+        "duplicates": int(wrong.sum()),
+        "weighted_tickets": float(wt.sum()),
+        "duplicate_rate": float((wrong * wt).sum() / wt.sum()),
+        "aurc": {
+            name: ci(lambda i, s=s: weighted_aurc(sub(s, i), sub(wrong, i), sub(wt, i))) for name, s in scores.items()
+        },
+        "budgets": [],
+    }
+    by_alpha = {b["alpha"]: b for b in clear.get("budgets", [])}
+    for alpha in alphas:
+        row: dict = {"alpha": alpha}
+        b = by_alpha.get(alpha)
+        if b and b.get("calibrated") and b.get("threshold") is not None:
+            t = b["threshold"]
+            row["hedge"] = {
+                k: ci(lambda i, k=k: act_at(sub(scores["hedge"], i), sub(wrong, i), sub(wt, i), t)[k])
+                for k in ("coverage", "error")
+            }
+        else:
+            row["hedge"] = None
+        word = 1 - alpha
+        row["llm_at_its_word"] = {
+            k: ci(lambda i, k=k: act_at(sub(scores["llm"], i), sub(wrong, i), sub(wt, i), word)[k])
+            for k in ("coverage", "error")
+        }
+        row["hindsight"] = {
+            name: hindsight_coverage(s, wrong, wt, alpha) for name, s in scores.items()
+        }
+        out["budgets"].append(row)
+    stated = scores["llm"]
+    out["llm_says_new"] = float(wt[stated >= 0.5].sum() / wt.sum())
+    out["llm_says_new_on_duplicates"] = float((stated[wrong == 1] >= 0.5).mean()) if wrong.any() else float("nan")
+    return out
+
+
+def _pct(x) -> str:
+    return "n/a" if x is None or not np.isfinite(x) else f"{100 * x:.1f}%"
+
+
+def _ci(t) -> str:
+    return f"{_pct(t[0])} [{_pct(t[1])}, {_pct(t[2])}]"
+
+
+def render(s: dict) -> str:
+    lines = [
+        "| Budget | Hedge clears | Hedge error | Agent at its word clears | Agent error | Best in hindsight: Hedge / agent / BM25 |",
+        "|---|---|---|---|---|---|",
+    ]
+    for b in s["budgets"]:
+        h, a, hs = b["hedge"], b["llm_at_its_word"], b["hindsight"]
+        lines.append(
+            f"| {_pct(b['alpha'])} | {_ci(h['coverage']) if h else 'not certified'} | {_ci(h['error']) if h else 'n/a'} "
+            f"| {_ci(a['coverage'])} | {_ci(a['error'])} | {_pct(hs['hedge'])} / {_pct(hs['llm'])} / {_pct(hs['bm25'])} |"
+        )
+    a = s["aurc"]
+    lines += [
+        "",
+        f"AURC (lower is better): Hedge {a['hedge'][0]:.4f} [{a['hedge'][1]:.4f}, {a['hedge'][2]:.4f}], "
+        f"agent {a['llm'][0]:.4f} [{a['llm'][1]:.4f}, {a['llm'][2]:.4f}], "
+        f"BM25 top score {a['bm25'][0]:.4f} [{a['bm25'][1]:.4f}, {a['bm25'][2]:.4f}].",
+        f"{s['tickets']} tickets asked ({s['duplicates']} duplicates), weighted back to "
+        f"{s['weighted_tickets']:.0f} with {_pct(s['duplicate_rate'])} duplicates. The agent called "
+        f"{_pct(s['llm_says_new_on_duplicates'])} of the duplicates new.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import sys
+
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("ask", help="ask the model about the sampled test tickets")
+    a.add_argument("corpus", type=Path)
+    a.add_argument("rows", type=Path)
+    a.add_argument("--policy", type=Path, default=Path("../app/src/policy.js"))
+    a.add_argument("--out", type=Path, required=True, help="answers, one JSON line per ticket")
+    a.add_argument("--url", default="http://127.0.0.1:8089")
+    a.add_argument("--model", default="local")
+    a.add_argument("--new", type=int, default=1200, help="new (non-duplicate) tickets to sample")
+    a.add_argument("--seed", type=int, default=0)
+    a.add_argument("--workers", type=int, default=2)
+    s = sub.add_parser("summary", help="compare Hedge and the agent on the answered tickets")
+    s.add_argument("rows", type=Path)
+    s.add_argument("answers", type=Path)
+    s.add_argument("--policy", type=Path, default=Path("../app/src/policy.js"))
+    s.add_argument("--new", type=int, default=1200)
+    s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--out", type=Path, required=True, help="summary JSON; a .md table is written beside it")
+    args = ap.parse_args(argv)
+
+    policy = read_policy(args.policy)
+    with args.rows.open() as f:
+        rows = [json.loads(line) for line in f if line.strip()]
+    picked, weights = stratified_sample(population(rows, policy["clear"].get("minWindow", 0)), args.new, args.seed)
+
+    if args.cmd == "ask":
+        from .corpus import Corpus
+        from .window import SUMMARY_WEIGHT, TokenIndex, group_starts, retrieve
+
+        corpus = Corpus.load(args.corpus)
+        index = TokenIndex.build(corpus.text, summary_weight=SUMMARY_WEIGHT)
+        starts = group_starts(corpus.group)
+        at = {k: i for i, k in enumerate(corpus.ids.tolist())}
+
+        def tasks():
+            for r in picked:
+                i = at[r["id"]]
+                cands = retrieve(corpus, index, i, starts).rows[:SHOW].tolist()
+                yield r["id"], build_prompt(corpus.text[i], [corpus.text[j] for j in cands]), len(cands)
+
+        n = ask_all(list(tasks()), openai_client(args.url, args.model), args.out, args.workers)
+        print(f"asked {n} of {len(picked)}", file=sys.stderr)
+        return 0
+
+    answers = {}
+    with args.answers.open() as f:
+        for line in f:
+            if line.strip():
+                rec = json.loads(line)
+                answers[rec["id"]] = rec["answer"]
+    keep = [k for k, r in enumerate(picked) if r["id"] in answers]
+    if len(keep) < len(picked):
+        print(f"warning: {len(picked) - len(keep)} sampled tickets have no answer yet", file=sys.stderr)
+    picked = [picked[k] for k in keep]
+    weights = [weights[k] for k in keep]
+    stated = [stated_new(answers[r["id"]]) for r in picked]
+    result = summarize(picked, weights, stated, policy)
+    result["unreadable"] = sum(answers[r["id"]] is None for r in picked)
+    args.out.write_text(json.dumps(result, indent=2) + "\n")
+    table = render(result)
+    args.out.with_suffix(".md").write_text(table)
+    print(table)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
