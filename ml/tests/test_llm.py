@@ -170,3 +170,81 @@ def test_summary_scores_both_on_the_same_weighted_tickets():
     assert by[0.03]["llm_at_its_word"]["error"][0] == pytest.approx(0.2)
     assert s["llm_says_new_on_duplicates"] == pytest.approx(1.0)
     assert "Agent at its word" in llm.render(s)
+
+
+@pytest.mark.parametrize("text", ['{"duplicate_of": null, "confidence": NaN}', '{"duplicate_of": null, "confidence": Infinity}',
+                                  '{"duplicate_of": NaN, "confidence": 50}', '{"duplicate_of": "inf", "confidence": 50}'])
+def test_parse_answer_rejects_non_finite_numbers(text):
+    assert llm.parse_answer(text, n_candidates=3) is None
+
+
+def test_parse_answer_reads_nested_json_after_prose_braces():
+    text = 'I think {this} is new. {"duplicate_of": null, "confidence": 70, "why": {"k": 1}}'
+    assert llm.parse_answer(text, n_candidates=3) == (None, 0.7)
+
+
+def test_ties_are_one_point_so_hindsight_cannot_split_them():
+    # Four tickets tied at 0.9: one wrong. Splitting the tie would show 0% error at 75%.
+    s, w, wt = [0.9, 0.9, 0.9, 0.9, 0.5], [0, 0, 0, 1, 0], [1, 1, 1, 1, 1]
+    cov, risk = llm.weighted_risk_coverage(s, w, wt)
+    assert cov.tolist() == [0.8, 1.0] and risk.tolist() == [0.25, 0.2]
+    assert llm.hindsight_coverage(s, w, wt, alpha=0.1) == 0.0
+
+
+def test_aurc_averages_inside_ties():
+    # Tied pair, one wrong: random order gives risk 0.5 then 0.5 on average for the
+    # first and 0.5 for both, so the area is 0.5. Order by wrong first would give 0.75.
+    assert llm.weighted_aurc([1, 1], [1, 0], [1, 1]) == pytest.approx(0.5)
+    # No ties: matches the step-curve mean of hedge.metrics.aurc.
+    from hedge.metrics import aurc
+
+    rng = np.random.default_rng(1)
+    s, w = rng.random(100), (rng.random(100) < 0.2).astype(float)
+    assert llm.weighted_aurc(s, w, np.ones(100)) == pytest.approx(aurc(s, w))
+
+
+def test_ask_all_skips_a_cut_line_and_keeps_going_after_a_failed_call(tmp_path):
+    out = tmp_path / "llm.jsonl"
+    out.write_text(json.dumps({"id": "a", "reply": "{}", "answer": None}) + '\n{"id": "b", "rep')
+    calls = []
+
+    def client(messages):
+        calls.append(messages[0]["content"])
+        if messages[0]["content"] == "b":
+            raise TimeoutError("slow")
+        return '{"duplicate_of": null, "confidence": 90}'
+
+    tasks = [(t, [{"role": "user", "content": t}], 1) for t in ("a", "b", "c")]
+    assert llm.ask_all(tasks, client, out, workers=1) == 1
+    recs = llm.read_answers(out)
+    assert [r["id"] for r in recs] == ["a", "c"]  # b failed, retried next run
+    assert calls == ["b", "c"]
+    assert recs[1]["candidates"] == 1
+
+
+def test_ask_all_stops_after_repeated_failures(tmp_path):
+    def dead(messages):
+        raise ConnectionError("down")
+
+    tasks = [(str(i), [{"role": "user", "content": "x"}], 1) for i in range(20)]
+    calls = []
+    def counting(m):
+        calls.append(1)
+        return dead(m)
+    assert llm.ask_all(tasks, counting, tmp_path / "o.jsonl", workers=1, max_failures=3) == 0
+    assert len(calls) == 3
+
+
+def test_answers_must_match_the_sample():
+    picked = [{"id": "a"}, {"id": "b"}]
+    with pytest.raises(SystemExit, match="1 sampled tickets unanswered"):
+        llm.check_answers(picked, [{"id": "a"}])
+    with pytest.raises(SystemExit, match="1 answers for tickets outside"):
+        llm.check_answers(picked, [{"id": "a"}, {"id": "b"}, {"id": "z"}])
+    assert set(llm.check_answers(picked, [{"id": "a"}, {"id": "b"}])) == {"a", "b"}
+
+
+def test_answer_of_rereads_only_unreadable_records():
+    assert llm.answer_of({"answer": [2, 0.6], "reply": "junk"}) == (2, 0.6)
+    assert llm.answer_of({"answer": None, "reply": 'x {"duplicate_of": null, "confidence": 80, "a": {}}'}) == (None, 0.8)
+    assert llm.answer_of({"answer": None, "reply": '{"duplicate_of": 3, "confidence": 80}', "candidates": 2}) is None

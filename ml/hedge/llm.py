@@ -18,7 +18,8 @@ Hedge's gate is scored on exactly the same tickets with the same weights.
 from __future__ import annotations
 
 import json
-import re
+import math
+import sys
 import threading
 import urllib.request
 from collections.abc import Callable, Iterable, Sequence
@@ -56,28 +57,27 @@ def _number(v) -> float | None:
     if isinstance(v, bool):
         return None
     if isinstance(v, (int, float)):
-        return float(v)
-    if isinstance(v, str):
+        x = float(v)
+    elif isinstance(v, str):
         try:
-            return float(v.strip().rstrip("%"))
+            x = float(v.strip().rstrip("%"))
         except ValueError:
             return None
-    return None
+    else:
+        return None
+    return x if math.isfinite(x) else None
 
 
 def parse_answer(text: str, n_candidates: int) -> tuple[int | None, float] | None:
     """(candidate number or None for new, confidence in [0, 1]), or None if unreadable.
 
-    Confidence may come as 0-100 or 0-1; anything above 1 is read as a percentage.
+    The prompt asks for 0 to 100, but a value up to 1 is read as a probability, since
+    small models often answer 0.8. That makes "1" mean 100%, a known ambiguity. The first
+    JSON object in the reply that has "duplicate_of" is used, so prose or code fences
+    around it are fine. NaN and infinity are unreadable.
     """
-    m = re.search(r"\{.*?\}", text, re.S)
-    if not m:
-        return None
-    try:
-        obj = json.loads(m.group(0))
-    except json.JSONDecodeError:
-        return None
-    if not isinstance(obj, dict) or "duplicate_of" not in obj:
+    obj = _first_object(text)
+    if obj is None:
         return None
     conf = _number(obj.get("confidence"))
     if conf is None or conf < 0:
@@ -92,9 +92,24 @@ def parse_answer(text: str, n_candidates: int) -> tuple[int | None, float] | Non
     return int(n), conf
 
 
+def _first_object(text: str) -> dict | None:
+    decoder = json.JSONDecoder()
+    start = text.find("{")
+    while start != -1:
+        try:
+            obj, _ = decoder.raw_decode(text, start)
+        except json.JSONDecodeError:
+            obj = None
+        if isinstance(obj, dict) and "duplicate_of" in obj:
+            return obj
+        start = text.find("{", start + 1)
+    return None
+
+
 def stated_new(answer) -> float:
     """The agent's stated probability that the ticket is new. Unreadable means 0, so an
-    agent that cannot answer is never trusted to clear."""
+    agent that cannot answer is never trusted to clear. When it names a duplicate, the
+    rest of its confidence is taken as the chance the ticket is new."""
     if answer is None:
         return 0.0
     dup, conf = answer
@@ -121,28 +136,69 @@ def openai_client(url: str, model: str = "local", max_tokens: int = 60, timeout:
     return call
 
 
-def ask_all(tasks: Iterable[tuple[str, list[dict], int]], client: Callable, out: Path, workers: int = 2) -> int:
+def ask_all(
+    tasks: Iterable[tuple[str, list[dict], int]], client: Callable, out: Path, workers: int = 2, max_failures: int = 5
+) -> int:
     """Ask the model about every (id, messages, n_candidates) not yet in ``out``.
 
     One JSON line per ticket, appended as answers arrive, so a stopped run picks up where
-    it left off. Returns how many were asked.
+    it left off. A line cut short by a crash is ignored and its ticket asked again. A call
+    that fails is reported and left for the next run instead of stopping this one; after
+    ``max_failures`` in a row (a dead server) the rest is skipped. Returns how many were
+    answered.
     """
-    done = set()
-    if out.exists():
-        done = {json.loads(line)["id"] for line in out.read_text().splitlines() if line.strip()}
+    done = {r["id"] for r in read_answers(out)}
     todo = [t for t in tasks if t[0] not in done]
+    if out.exists() and out.stat().st_size and not out.read_bytes().endswith(b"\n"):
+        with out.open("a") as f:
+            f.write("\n")
     lock = threading.Lock()
+    state = {"answered": 0, "failed_in_row": 0}
 
     def one(task):
         tid, messages, n = task
-        reply = client(messages)
-        rec = {"id": tid, "reply": reply, "answer": parse_answer(reply, n)}
+        if state["failed_in_row"] >= max_failures:
+            return
+        try:
+            reply = client(messages)
+        except Exception as e:  # noqa: BLE001 - any failed call is retried next run
+            with lock:
+                state["failed_in_row"] += 1
+            print(f"{tid}: {type(e).__name__}: {e}", file=sys.stderr)
+            return
+        rec = {"id": tid, "reply": reply, "candidates": n, "answer": parse_answer(reply, n)}
         with lock, out.open("a") as f:
             f.write(json.dumps(rec) + "\n")
+            state["answered"] += 1
+            state["failed_in_row"] = 0
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         list(pool.map(one, todo))
-    return len(todo)
+    return state["answered"]
+
+
+def answer_of(rec: dict):
+    """A record's parsed answer, re-reading the reply when the stored one is unreadable
+    (older records lack the candidate count and were parsed by an older reader)."""
+    a = rec.get("answer")
+    if a is not None:
+        return (a[0], float(a[1]))
+    return parse_answer(rec.get("reply", ""), rec.get("candidates", SHOW))
+
+
+def read_answers(path: Path) -> list[dict]:
+    """The complete lines of an answers file (a line cut short by a crash is skipped)."""
+    if not path.exists():
+        return []
+    out = []
+    for line in path.read_text().splitlines():
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(rec, dict) and "id" in rec:
+            out.append(rec)
+    return out
 
 
 def stratified_sample(rows: Sequence[dict], n_new: int, seed: int = 0) -> tuple[list[dict], list[float]]:
@@ -159,25 +215,43 @@ def stratified_sample(rows: Sequence[dict], n_new: int, seed: int = 0) -> tuple[
 
 
 def weighted_risk_coverage(scores, wrong, weights) -> tuple[np.ndarray, np.ndarray]:
-    """``hedge.metrics.risk_coverage_curve`` with a weight per ticket (same tie rule)."""
+    """Weighted coverage and error when acting at each distinct score, best first.
+
+    One point per distinct score: tickets with equal scores are acted on together, since
+    no threshold can take some of them. A stated confidence comes in a few round values,
+    so splitting its ties would let it pick thresholds nobody could set.
+    """
     s, w, wt = (np.asarray(x, dtype=float) for x in (scores, wrong, weights))
     if not (s.shape == w.shape == wt.shape) or s.ndim != 1 or s.size == 0:
         raise ValueError("scores, wrong and weights must be non-empty 1-D arrays of the same length")
-    order = np.lexsort((-w, -s))
-    cw = np.cumsum(wt[order])
-    return cw / cw[-1], np.cumsum((w * wt)[order]) / cw
+    order = np.argsort(-s, kind="stable")
+    ss = s[order]
+    ends = np.flatnonzero(np.append(ss[1:] != ss[:-1], True))  # last row of each score
+    cw = np.cumsum(wt[order])[ends]
+    return cw / cw[-1], np.cumsum((w * wt)[order])[ends] / cw
 
 
 def weighted_aurc(scores, wrong, weights) -> float:
-    """Area under the weighted risk-coverage curve, integrated over coverage."""
-    cov, risk = weighted_risk_coverage(scores, wrong, weights)
-    return float(np.sum(risk * np.diff(np.concatenate([[0.0], cov]))))
+    """Area under the weighted risk-coverage curve, integrated over coverage.
+
+    Each ticket in a group of tied scores counts the group's mean error, which is the
+    expected curve when the tie is broken at random.
+    """
+    s, w, wt = (np.asarray(x, dtype=float) for x in (scores, wrong, weights))
+    weighted_risk_coverage(s, w, wt)  # same input checks
+    order = np.argsort(-s, kind="stable")
+    s, w, wt = s[order], w[order], wt[order]
+    _, group = np.unique(-s, return_inverse=True)
+    mean = np.bincount(group, w * wt) / np.bincount(group, wt)
+    cw = np.cumsum(wt)
+    risk = np.cumsum(mean[group] * wt) / cw
+    return float(np.sum(risk * wt) / cw[-1])
 
 
 def act_at(scores, wrong, weights, threshold: float) -> dict:
     """Weighted share acted on and error among them when acting at ``score >= threshold``."""
     s, w, wt = (np.asarray(x, dtype=float) for x in (scores, wrong, weights))
-    act = s >= threshold
+    act = s >= threshold - 1e-12
     acted = float(wt[act].sum())
     return {
         "coverage": acted / float(wt.sum()),
@@ -189,7 +263,7 @@ def act_at(scores, wrong, weights, threshold: float) -> dict:
 def hindsight_coverage(scores, wrong, weights, alpha: float) -> float:
     """Largest weighted coverage whose error is at most alpha, picked on these answers."""
     cov, risk = weighted_risk_coverage(scores, wrong, weights)
-    ok = risk <= alpha + 1e-12
+    ok = risk <= alpha + 1e-12  # only at distinct-score boundaries
     return float(cov[ok].max()) if ok.any() else 0.0
 
 
@@ -298,9 +372,27 @@ def render(s: dict) -> str:
         f"BM25 top score {a['bm25'][0]:.4f} [{a['bm25'][1]:.4f}, {a['bm25'][2]:.4f}].",
         f"{s['tickets']} tickets asked ({s['duplicates']} duplicates), weighted back to "
         f"{s['weighted_tickets']:.0f} with {_pct(s['duplicate_rate'])} duplicates. The agent called "
-        f"{_pct(s['llm_says_new_on_duplicates'])} of the duplicates new.",
+        f"{_pct(s['llm_says_new_on_duplicates'])} of the duplicates new; "
+        f"{s.get('unreadable', 0)} replies were unreadable and count as asking.",
     ]
     return "\n".join(lines) + "\n"
+
+
+def check_answers(picked: Sequence[dict], answers: Sequence[dict]) -> dict[str, dict]:
+    """Answers by id, refusing a file that does not match the sample exactly.
+
+    The weights belong to the whole sample: scoring part of it with them, or answers from a
+    different draw (another seed, ``--new`` or minimum window), would misstate the mix.
+    """
+    by_id = {r["id"]: r for r in answers}
+    want = {r["id"] for r in picked}
+    missing, extra = want - set(by_id), set(by_id) - want
+    if missing or extra:
+        raise SystemExit(
+            f"answers do not match the sample: {len(missing)} sampled tickets unanswered, "
+            f"{len(extra)} answers for tickets outside it. Finish `ask` with the same arguments."
+        )
+    return by_id
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -352,20 +444,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"asked {n} of {len(picked)}", file=sys.stderr)
         return 0
 
-    answers = {}
-    with args.answers.open() as f:
-        for line in f:
-            if line.strip():
-                rec = json.loads(line)
-                answers[rec["id"]] = rec["answer"]
-    keep = [k for k, r in enumerate(picked) if r["id"] in answers]
-    if len(keep) < len(picked):
-        print(f"warning: {len(picked) - len(keep)} sampled tickets have no answer yet", file=sys.stderr)
-    picked = [picked[k] for k in keep]
-    weights = [weights[k] for k in keep]
-    stated = [stated_new(answers[r["id"]]) for r in picked]
+    answers = check_answers(picked, read_answers(args.answers))
+    stated = [stated_new(answer_of(answers[r["id"]])) for r in picked]
     result = summarize(picked, weights, stated, policy)
-    result["unreadable"] = sum(answers[r["id"]] is None for r in picked)
+    result["unreadable"] = sum(answer_of(answers[r["id"]]) is None for r in picked)
     args.out.write_text(json.dumps(result, indent=2) + "\n")
     table = render(result)
     args.out.with_suffix(".md").write_text(table)
