@@ -37,6 +37,8 @@ modules:
 
         When the user asks how reliable Hedge is, what the budget is, or why it asks so
         often, call the explain-policy action and repeat its guarantee in plain words.
+        If it returns againstStatedConfidence, you may add that sentence: it is a measured
+        comparison with an agent's own confidence, not part of the guarantee.
 
 
         When the user asks what is waiting in a project, call the list-queue action with the
@@ -78,7 +80,8 @@ modules:
       actionVerb: GET
       description: >
         Describe the error-rate guarantee of the installed act-or-ask policy: the error
-        budget, the confidence level and the calibration set size.
+        budget, the confidence level and the calibration set size, and when measured, how
+        an agent clearing on its own stated confidence did on the same held-out tickets.
     - key: list-queue
       name: List queue
       function: queue-fn
