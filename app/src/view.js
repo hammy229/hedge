@@ -434,11 +434,16 @@ export function baselineView(baseline, budget) {
     if (!h) return null;
     hedge = ` On the same tickets Hedge ${h}.`;
   }
-  const unreadable = Number.isInteger(baseline.unreadable) && baseline.unreadable > 0
-    ? ` ${baseline.unreadable} replies could not be read and count as asking.`
+  const n = baseline.unreadable;
+  const unreadable = Number.isInteger(n) && n > 0
+    ? ` ${n === 1 ? 'One reply' : `${n} replies`} could not be read and ${n === 1 ? 'counts' : 'count'} as asking.`
+    : '';
+  const linkError = point(row.agentLinks?.error);
+  const links = linkError !== null && point(row.agentLinks?.coverage) > 0
+    ? ` When it was that sure a ticket was a duplicate and named the earlier issue, it was wrong ${pct1(linkError)} of the time; Hedge never links on its own.`
     : '';
   return {
     title: "Against the agent's own confidence",
-    text: `An agent that clears a ticket when it says it is at least ${trimPct(1 - budget)} sure ${agent}; nothing bounds that.${hedge} Measured offline on ${baseline.tickets} held-out tickets with ${baseline.model}.${unreadable}`,
+    text: `An agent that clears a ticket when it says it is at least ${trimPct(1 - budget)} sure ${agent}; nothing bounds that.${hedge}${links} Measured offline on ${baseline.tickets} held-out tickets with ${baseline.model}.${unreadable}`,
   };
 }

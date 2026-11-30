@@ -61,5 +61,12 @@ test('budgets match with a float tolerance, and a Hedge row that clears nothing 
 });
 
 test('unreadable replies are named', () => {
-  assert.match(baselineView({ ...measured, unreadable: 4 }, 0.03).text, /4 replies could not be read/);
+  assert.match(baselineView({ ...measured, unreadable: 4 }, 0.03).text, /4 replies could not be read and count as asking/);
+});
+
+test('one unreadable reply is singular, and wrong links are reported when measured', () => {
+  assert.match(baselineView({ ...measured, unreadable: 1 }, 0.03).text, /One reply could not be read and counts as asking/);
+  const b = { ...measured, rows: [{ ...measured.rows[0], agentLinks: { coverage: [0.094], error: [0.959] } }] };
+  assert.match(baselineView(b, 0.03).text, /wrong 95\.9% of the time; Hedge never links on its own/);
+  assert.doesNotMatch(baselineView(measured, 0.03).text, /never links/);
 });
