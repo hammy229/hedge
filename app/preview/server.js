@@ -17,6 +17,7 @@ const FILES = {
   '/src/view.js': [here('../src/view.js'), 'text/javascript; charset=utf-8'],
   '/src/evidence.js': [here('../src/evidence.js'), 'text/javascript; charset=utf-8'],
   '/src/act.js': [here('../src/act.js'), 'text/javascript; charset=utf-8'],
+  '/src/baseline.js': [here('../src/baseline.js'), 'text/javascript; charset=utf-8'],
 };
 
 function send(res, status, body, type = 'application/json; charset=utf-8') {

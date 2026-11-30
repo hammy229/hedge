@@ -2,7 +2,8 @@
 // renders, so this page cannot drift from it. Data is the sample project replayed at each
 // budget (preview/replay.js), loaded as static JSON.
 import { LIMIT, evidence } from '/src/evidence.js';
-import { ACTION_TEXT, PANEL_TEXT, dialView, panelView, verdictStatus } from '/src/view.js';
+import baseline from '/src/baseline.js';
+import { ACTION_TEXT, PANEL_TEXT, baselineView, dialView, panelView, verdictStatus } from '/src/view.js';
 
 const state = { budget: null, budgets: [], data: null, settings: null, selected: 'DEMO-50', filter: 'all', verdicts: {} };
 
@@ -269,6 +270,9 @@ function render() {
   renderExplorer();
   renderDial();
   document.getElementById('foot').textContent = state.data.attribution;
+  // The measured comparison with an agent's own confidence, at the default 3% budget.
+  const against = baselineView(baseline, 0.03);
+  if (against) document.getElementById('baseline').replaceChildren(h('b', {}, against.title), h('p', {}, against.text));
 }
 
 /* ---------- rail: the section in the middle of the window is current ---------- */
