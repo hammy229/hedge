@@ -263,6 +263,7 @@ def test_baseline_module_is_what_the_app_reads(tmp_path):
     assert by[0.02]["hedge"] is None
     assert by[0.03]["agent"]["coverage"][0] == pytest.approx(1.0)
     assert len(by[0.03]["hedge"]["error"]) == 3
+    assert by[0.03]["agentLinks"] is None  # no named answers were passed
 
 
 def test_baseline_module_writes_null_for_an_undefined_error():
@@ -276,3 +277,17 @@ def test_summary_counts_new_tickets_the_agent_would_link():
     stated = [0.99] * 10 + [0.01] * 10 + [0.99] * 30  # 10 of 40 new tickets called duplicates, 99% sure
     s = llm.summarize(rows, [1.0] * 50, stated, _policy(), alphas=(0.03,), n_boot=20)
     assert s["llm_links_new_ticket"]["0.03"] == pytest.approx(0.25)
+
+
+def test_summary_scores_links_at_its_word():
+    rows = _rows(n_new=40, n_dup=10)
+    for r in rows[:10]:
+        r["rank"] = 1
+    # Names candidate 1, 99% sure, on all 10 duplicates (right) and on 10 new tickets (wrong).
+    named = [1] * 20 + [None] * 30
+    stated = [0.01] * 20 + [0.99] * 30
+    s = llm.summarize(rows, [1.0] * 50, stated, _policy(), alphas=(0.03,), n_boot=20, named=named)
+    link = s["llm_links_at_its_word"]["0.03"]
+    assert link["coverage"][0] == pytest.approx(0.4)
+    assert link["error"][0] == pytest.approx(0.5)
+    assert "If the agent linked" in llm.render(s)

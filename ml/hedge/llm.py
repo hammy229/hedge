@@ -286,7 +286,8 @@ def population(rows: Sequence[dict], min_window: int, exclude: Iterable[str] = (
 
 
 def summarize(
-    rows: Sequence[dict], weights, llm_new, policy: dict, alphas=ALPHAS, n_boot: int = 1000, seed: int = 0
+    rows: Sequence[dict], weights, llm_new, policy: dict, alphas=ALPHAS, n_boot: int = 1000, seed: int = 0,
+    named: Sequence[int | None] | None = None,
 ) -> dict:
     """Hedge's certified gate against the agent's stated confidence on the same tickets."""
     from .metrics import cluster_bootstrap_ci
@@ -348,6 +349,19 @@ def summarize(
         str(alpha): float(wt[new & (stated <= alpha + 1e-12)].sum() / wt[new].sum()) if new.any() else float("nan")
         for alpha in alphas
     }
+    if named is not None:
+        # Linking at its word: link to the named earlier issue when at least 1 - alpha sure.
+        # Right only when that issue is the top-ranked correct answer (row "rank"), so a
+        # pick of a second correct answer counts as wrong: slightly unfair to the agent.
+        right_pick = np.array([n is not None and r.get("rank") == n for r, n in zip(rows, named)], dtype=float)
+        link_score = np.array([0.0 if n is None else 1.0 - p for n, p in zip(named, stated)])
+        out["llm_links_at_its_word"] = {
+            str(alpha): {
+                k: ci(lambda i, k=k: act_at(sub(link_score, i), 1 - sub(right_pick, i), sub(wt, i), 1 - alpha)[k])
+                for k in ("coverage", "error")
+            }
+            for alpha in alphas
+        }
     out["llm_says_new_on_duplicates"] = float((stated[wrong == 1] >= 0.5).mean()) if wrong.any() else float("nan")
     return out
 
@@ -384,6 +398,11 @@ def render(s: dict) -> str:
         f"named an earlier issue as the duplicate, at least 97% sure, for "
         f"{_pct(s.get('llm_links_new_ticket', {}).get('0.03'))}.",
     ]
+    links = s.get("llm_links_at_its_word")
+    if links:
+        lines += ["", "If the agent linked whenever it named an earlier issue and was sure enough:"]
+        lines += [f"- {_pct(float(a))} budget: links {_ci(v['coverage'])} of tickets, wrong {_ci(v['error'])} of the time"
+                  for a, v in links.items()]
     return "\n".join(lines) + "\n"
 
 
@@ -402,7 +421,8 @@ def baseline_module(result: dict, model: str) -> str:
         "duplicates": result["duplicates"],
         "agentCalledDuplicatesNew": result["llm_says_new_on_duplicates"],
         "unreadable": result.get("unreadable", 0),
-        "rows": [{"alpha": b["alpha"], "hedge": pair(b["hedge"]), "agent": pair(b["llm_at_its_word"])}
+        "rows": [{"alpha": b["alpha"], "hedge": pair(b["hedge"]), "agent": pair(b["llm_at_its_word"]),
+                  "agentLinks": pair(result.get("llm_links_at_its_word", {}).get(str(b["alpha"])))}
                  for b in result["budgets"]],
     }
     body = json.dumps(data, indent=2, allow_nan=False)
@@ -479,7 +499,8 @@ def main(argv: list[str] | None = None) -> int:
 
     answers = check_answers(picked, read_answers(args.answers))
     stated = [stated_new(answer_of(answers[r["id"]])) for r in picked]
-    result = summarize(picked, weights, stated, policy)
+    named = [(a[0] if (a := answer_of(answers[r["id"]])) is not None else None) for r in picked]
+    result = summarize(picked, weights, stated, policy, named=named)
     result["unreadable"] = sum(answer_of(answers[r["id"]]) is None for r in picked)
     args.out.write_text(json.dumps(result, indent=2) + "\n")
     if args.js is not None:
