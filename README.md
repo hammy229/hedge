@@ -21,6 +21,7 @@ Only numbers this repo produces. Real-data rows come from [docs/results.md](docs
 
 | Claim | Measured | How it is checked |
 |---|---|---|
+| It acts on more than an agent's own stated confidence, inside budget | a local Qwen3-4B, asked about the same test tickets, clears 27.5% [23.4, 32.0] of them when it says it is at least 97% sure (0.8% duplicates); Hedge at 3% clears 82.2% [77.9, 86.3] (1.7%). When it was that sure a ticket was a duplicate and named the earlier issue, it was wrong 95.9% [94.3, 97.2] of the time. As a ranking its confidence ties the others (AURC 0.0126 against 0.0116 for the gate and 0.0117 for BM25), so the gain is the guarantee, not the ranking. One small local model, not a hosted one | `python -m hedge.llm`, [ADR 12](docs/adr/0012-measure-an-agent-on-its-own-stated-confidence.md) |
 | An admin can move the budget without breaking the guarantee | every dial row is certified at the full delta, valid for all rows at once ([ADR 7](docs/adr/0007-one-delta-for-every-dial-budget.md)); clear acts on 42.5% of calibration tickets at 2%, 65.4% at 2.5%, 82.5% at 3%, 96.5% at 3.5%. Only 1 of 400 synthetic calibration draws had any of five budgets certify a threshold above its budget (allowed: 10%) | `python -m hedge.calibrate --budgets`, `ml/tests/test_risk.py` |
 | Clearing new tickets from duplicate review is safe at a 3% budget | without Mojang, 79.5% [74.1, 83.8] of test tickets cleared with 1.8% [1.3, 2.3] of them duplicates; certified on a fresh calibration draw, checked on the later test window. This policy ships in the app | `python -m hedge.report --min-window 30`, [results](docs/results.md) |
 | It beats clearing everything, modestly | clearing every ticket is wrong 2.1% [1.6, 2.8] of the time, so a low error rate alone proves little. At 2% Hedge asks about 58.5% of tickets and those hold 77.4% [69.4, 83.1] of the duplicates (1.32x asking at random); at 2.5%, 36.8% and 55.1% [46.0, 61.1] (1.50x); at 3%, 20.5% and 33.2% [27.1, 39.7] (1.62x). At 5% it is no better than clearing everything | `python -m hedge.report --min-window 30 --alphas 0.02,0.025,0.03,0.035,0.05`, [results](docs/results.md#against-clearing-every-ticket) |
@@ -42,7 +43,6 @@ Only numbers this repo produces. Real-data rows come from [docs/results.md](docs
 | The Forge gate scores exactly like the Python model | 50 of 50 tickets match to 1e-12 | `ml/tests/test_gate.py` runs `app/src/gate.js` under Node |
 | The Forge app computes the same features as training | 13 of 13 shared cases agree to 1e-12, including Unicode whitespace edge cases | `fixtures/features.json`, read by both test suites |
 | The real dataset streams without a database | 2,686,223 issues and 271,185 Duplicate pairs in 261 s from the 5.8 GB zip | `python -m hedge.extract`, counts in [docs/data.md](docs/data.md) |
-| Hedge beats the agent's own stated confidence | not measured yet | week 3: LLM baseline on the same test tickets |
 
 ## Try it
 
@@ -206,6 +206,8 @@ CI runs both suites on every push and pull request to main.
 - Duplicates are only 2.1% of test tickets, so the gate's gain over clearing everything is modest:
   1.6x better than asking at random at 3%, and nothing at 5%. Weighting the summary helped a
   little (ADR 11); a trained encoder is the next lever.
+- The stated-confidence baseline is one small model run locally (Qwen3-4B). A hosted model may be
+  better calibrated, and it may have seen these public issues in training.
 - Auto-linking is not certified at any budget with BM25. It needs a better retriever (week 2)
   or should stay a suggestion for a person.
 - Without Mojang the gate ranks tickets no better than the raw BM25 top score (AURC 0.012
