@@ -269,3 +269,10 @@ def test_baseline_module_writes_null_for_an_undefined_error():
     s = llm.summarize(_rows(), [1.0] * 50, [0.0] * 50, _policy(), alphas=(0.03,), n_boot=20)
     js = llm.baseline_module(s, "m")
     assert "NaN" not in js and '"error": [\n' in js
+
+
+def test_summary_counts_new_tickets_the_agent_would_link():
+    rows = _rows(n_new=40, n_dup=10)
+    stated = [0.99] * 10 + [0.01] * 10 + [0.99] * 30  # 10 of 40 new tickets called duplicates, 99% sure
+    s = llm.summarize(rows, [1.0] * 50, stated, _policy(), alphas=(0.03,), n_boot=20)
+    assert s["llm_links_new_ticket"]["0.03"] == pytest.approx(0.25)

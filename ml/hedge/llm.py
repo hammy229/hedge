@@ -341,6 +341,13 @@ def summarize(
         out["budgets"].append(row)
     stated = scores["llm"]
     out["llm_says_new"] = float(wt[stated >= 0.5].sum() / wt.sum())
+    new = wrong == 0
+    # Read as a link call: an agent that links when it names an earlier issue and is at
+    # least 1 - alpha sure. Every link on a new ticket is wrong.
+    out["llm_links_new_ticket"] = {
+        str(alpha): float(wt[new & (stated <= alpha + 1e-12)].sum() / wt[new].sum()) if new.any() else float("nan")
+        for alpha in alphas
+    }
     out["llm_says_new_on_duplicates"] = float((stated[wrong == 1] >= 0.5).mean()) if wrong.any() else float("nan")
     return out
 
@@ -373,7 +380,9 @@ def render(s: dict) -> str:
         f"{s['tickets']} tickets asked ({s['duplicates']} duplicates), weighted back to "
         f"{s['weighted_tickets']:.0f} with {_pct(s['duplicate_rate'])} duplicates. The agent called "
         f"{_pct(s['llm_says_new_on_duplicates'])} of the duplicates new; "
-        f"{s.get('unreadable', 0)} replies were unreadable and count as asking.",
+        f"{s.get('unreadable', 0)} replies were unreadable and count as asking. Of the new tickets it "
+        f"named an earlier issue as the duplicate, at least 97% sure, for "
+        f"{_pct(s.get('llm_links_new_ticket', {}).get('0.03'))}.",
     ]
     return "\n".join(lines) + "\n"
 
