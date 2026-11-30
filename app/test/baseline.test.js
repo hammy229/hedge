@@ -23,8 +23,8 @@ test('the baseline compares the agent at its word with Hedge at the chosen budge
   const v = baselineView(measured, 0.03);
   assert.equal(v.title, "Against the agent's own confidence");
   assert.match(v.text, /at least 97% sure/);
-  assert.match(v.text, /clears 60% of tickets and 5% of those are duplicates/);
-  assert.match(v.text, /Hedge clears 79\.5% with 1\.8%/);
+  assert.match(v.text, /clears 60% of tickets and 5% of those are duplicates; nothing bounds that/);
+  assert.match(v.text, /On the same tickets Hedge clears 79\.5% of tickets and 1\.8% of those are duplicates/);
   assert.match(v.text, /Qwen3-4B/);
   assert.match(v.text, /1483 held-out tickets/);
 });
@@ -39,5 +39,27 @@ test('a budget with no measured row shows nothing', () => {
 
 test('an agent that clears nothing is said to clear nothing', () => {
   const b = { ...measured, rows: [{ alpha: 0.03, hedge: null, agent: { coverage: [0, 0, 0], error: [null, null, null] } }] };
-  assert.match(baselineView(b, 0.03).text, /sure clears no tickets\./);
+  assert.match(baselineView(b, 0.03).text, /sure clears no tickets;/);
+});
+
+test('malformed baseline data shows nothing instead of breaking the page', () => {
+  const bad = [
+    { ...measured, rows: [null, { alpha: 0.03, agent: {} }] },
+    { ...measured, rows: [{ alpha: 0.03, hedge: { coverage: [0.8], error: [null] }, agent: measured.rows[0].agent }] },
+    { ...measured, tickets: undefined },
+    { ...measured, model: null },
+    { ...measured, rows: [{ agent: measured.rows[0].agent }] },
+  ];
+  for (const b of bad) assert.equal(baselineView(b, 0.03), null);
+  assert.equal(baselineView(measured, undefined), null);
+});
+
+test('budgets match with a float tolerance, and a Hedge row that clears nothing says so', () => {
+  assert.notEqual(baselineView(measured, 0.1 + 0.2 - 0.27), null);  // 0.030000000000000027
+  const b = { ...measured, rows: [{ alpha: 0.03, hedge: { coverage: [0, 0, 0], error: [null] }, agent: measured.rows[0].agent }] };
+  assert.match(baselineView(b, 0.03).text, /Hedge clears no tickets\./);
+});
+
+test('unreadable replies are named', () => {
+  assert.match(baselineView({ ...measured, unreadable: 4 }, 0.03).text, /4 replies could not be read/);
 });

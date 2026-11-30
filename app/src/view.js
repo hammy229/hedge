@@ -406,24 +406,39 @@ export function verdictView(summary, budget) {
 }
 
 const pct1 = (x) => `${+(x * 100).toFixed(1)}%`;
+const point = (v) => (Array.isArray(v) && Number.isFinite(v[0]) ? v[0] : null);
+
+// One side of a baseline row as "clears X% of tickets and Y% of those are duplicates",
+// or null when the row is malformed.
+function clears(side) {
+  const coverage = point(side?.coverage);
+  if (coverage === null) return null;
+  if (coverage === 0) return 'clears no tickets';
+  const error = point(side?.error);
+  return error === null ? null : `clears ${pct1(coverage)} of tickets and ${pct1(error)} of those are duplicates`;
+}
 
 // How an LLM agent that clears on its own stated confidence does at the chosen budget,
-// measured offline (ml/hedge/llm.py writes baseline.js). null until it is measured, or
-// when the budget has no measured row.
+// measured offline (ml/hedge/llm.py writes baseline.js). null until it is measured, when
+// the budget has no measured row, or when the data is malformed: a bad generated file
+// must never break the admin page or the agent tool.
 export function baselineView(baseline, budget) {
-  if (!baseline?.measured || !Array.isArray(baseline.rows)) return null;
-  const row = baseline.rows.find((r) => r.alpha === budget);
-  if (!row?.agent) return null;
-  const sure = trimPct(1 - budget);
-  const said = `An agent that clears a ticket when it says it is at least ${sure} sure`;
-  const agent = Number.isFinite(row.agent.error?.[0]) && row.agent.coverage[0] > 0
-    ? `${said} clears ${pct1(row.agent.coverage[0])} of tickets and ${pct1(row.agent.error[0])} of those are duplicates.`
-    : `${said} clears no tickets.`;
-  const hedge = row.hedge
-    ? ` At this budget Hedge clears ${pct1(row.hedge.coverage[0])} with ${pct1(row.hedge.error[0])} duplicates.`
-    : ' Hedge certified nothing at this budget and asks about every ticket.';
+  if (!baseline?.measured || !Array.isArray(baseline.rows) || !Number.isFinite(budget)) return null;
+  if (!Number.isInteger(baseline.tickets) || typeof baseline.model !== 'string') return null;
+  const row = baseline.rows.find((r) => Number.isFinite(r?.alpha) && Math.abs(r.alpha - budget) < 1e-9);
+  const agent = row ? clears(row.agent) : null;
+  if (!agent) return null;
+  let hedge = ' Hedge certified nothing at this budget and asks about every ticket.';
+  if (row.hedge) {
+    const h = clears(row.hedge);
+    if (!h) return null;
+    hedge = ` On the same tickets Hedge ${h}.`;
+  }
+  const unreadable = Number.isInteger(baseline.unreadable) && baseline.unreadable > 0
+    ? ` ${baseline.unreadable} replies could not be read and count as asking.`
+    : '';
   return {
     title: "Against the agent's own confidence",
-    text: `${agent}${hedge} Measured on ${baseline.tickets} held-out tickets with ${baseline.model}.`,
+    text: `An agent that clears a ticket when it says it is at least ${trimPct(1 - budget)} sure ${agent}; nothing bounds that.${hedge} Measured offline on ${baseline.tickets} held-out tickets with ${baseline.model}.${unreadable}`,
   };
 }
