@@ -1,5 +1,26 @@
 # Results
 
+## Against an agent's own stated confidence (Nov 30, 2026)
+
+A local Qwen3-4B-Instruct-2507 (4-bit) was asked about 1,483 test tickets without Mojang that have
+at least 30 earlier issues: every duplicate (283) plus 1,200 random new tickets, weighted back to
+the real 2.2% duplicate rate. It saw each ticket with the top 5 earlier issues the app retrieves
+and gave its call and a 0 to 100 confidence. Method and limits: [ADR 12](adr/0012-measure-an-agent-on-its-own-stated-confidence.md).
+
+| Budget | Hedge clears | Hedge error | Agent at its word clears | Agent error | Best in hindsight: Hedge / agent / BM25 |
+|---|---|---|---|---|---|
+| 2.0% | 43.2% [37.8%, 49.2%] | 1.1% [0.8%, 1.6%] | 27.5% [23.4%, 32.0%] | 0.8% [0.4%, 1.4%] | 95.6% / 90.5% / 93.4% |
+| 2.5% | 66.4% [60.8%, 72.3%] | 1.5% [1.0%, 1.9%] | 27.5% [23.4%, 32.0%] | 0.8% [0.4%, 1.4%] | 100.0% / 100.0% / 100.0% |
+| 3.0% | 82.2% [77.9%, 86.3%] | 1.7% [1.2%, 2.3%] | 27.5% [23.4%, 32.0%] | 0.8% [0.4%, 1.4%] | 100.0% / 100.0% / 100.0% |
+
+AURC (lower is better): Hedge 0.0116 [0.0076, 0.0156], agent 0.0126 [0.0078, 0.0177], BM25 top score 0.0117 [0.0072, 0.0167].
+1483 tickets asked (283 duplicates), weighted back to 13158 with 2.2% duplicates. The agent called 18.0% of the duplicates new; 1 reply was unreadable and counts as asking. Of the new tickets it named an earlier issue as the duplicate, at least 97% sure, for 9.2%.
+
+If the agent linked whenever it named an earlier issue and was sure enough:
+- 2.0% budget: links 9.4% [7.8%, 11.3%] of tickets, wrong 95.9% [94.3%, 97.2%] of the time
+- 2.5% budget: links 9.4% [7.8%, 11.3%] of tickets, wrong 95.9% [94.3%, 97.2%] of the time
+- 3.0% budget: links 9.4% [7.8%, 11.3%] of tickets, wrong 95.9% [94.3%, 97.2%] of the time
+
 ## Installed policy (Nov 26, 2026, retriever v2)
 
 The retriever now counts each summary three times ([ADR 11](adr/0011-count-the-summary-three-times.md)),
