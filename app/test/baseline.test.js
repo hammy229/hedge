@@ -36,3 +36,8 @@ test('a budget Hedge did not certify says so', () => {
 test('a budget with no measured row shows nothing', () => {
   assert.equal(baselineView(measured, 0.05), null);
 });
+
+test('an agent that clears nothing is said to clear nothing', () => {
+  const b = { ...measured, rows: [{ alpha: 0.03, hedge: null, agent: { coverage: [0, 0, 0], error: [null, null, null] } }] };
+  assert.match(baselineView(b, 0.03).text, /sure clears no tickets\./);
+});

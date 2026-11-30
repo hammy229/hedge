@@ -415,7 +415,10 @@ export function baselineView(baseline, budget) {
   const row = baseline.rows.find((r) => r.alpha === budget);
   if (!row?.agent) return null;
   const sure = trimPct(1 - budget);
-  const agent = `An agent that clears a ticket when it says it is at least ${sure} sure clears ${pct1(row.agent.coverage[0])} of tickets and ${pct1(row.agent.error[0])} of those are duplicates.`;
+  const said = `An agent that clears a ticket when it says it is at least ${sure} sure`;
+  const agent = Number.isFinite(row.agent.error?.[0]) && row.agent.coverage[0] > 0
+    ? `${said} clears ${pct1(row.agent.coverage[0])} of tickets and ${pct1(row.agent.error[0])} of those are duplicates.`
+    : `${said} clears no tickets.`;
   const hedge = row.hedge
     ? ` At this budget Hedge clears ${pct1(row.hedge.coverage[0])} with ${pct1(row.hedge.error[0])} duplicates.`
     : ' Hedge certified nothing at this budget and asks about every ticket.';
