@@ -4,10 +4,11 @@ import ForgeReconciler, {
   SectionMessage, Spinner, Stack, Text, Textfield, Toggle, xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import baseline from '../baseline.js';
 import { runSeed } from '../seedloop.js';
 import {
   TONE, ACTION_TEXT, ACT_PROJECTS_HINT, ASK_QUEUE_HREF, ASK_QUEUE_JQL, AUTO_ACT_TEXT, actProjectsSaved, answersText, pauseViews, resumed, CHART_NOTE, LOG_HEAD, autoActSaved, budgetSaved, dialView, logRows, seedView,
-  summaryView, verdictView, whatIfView,
+  baselineView, summaryView, verdictView, whatIfView,
 } from '../view.js';
 
 const card = xcss({
@@ -85,7 +86,17 @@ function WhatIf({ view }) {
   );
 }
 
-function Dial({ action, setting, saving, status, onChange, preview = null }) {
+function Baseline({ view }) {
+  if (!view) return null;
+  return (
+    <Stack space="space.050">
+      <Text weight="semibold">{view.title}</Text>
+      <Text size="small" color="color.text.subtle">{view.text}</Text>
+    </Stack>
+  );
+}
+
+function Dial({ action, setting, saving, status, onChange, preview = null, baseline = null }) {
   const v = dialView(setting);
   const copy = ACTION_TEXT[action];
   return (
@@ -103,6 +114,7 @@ function Dial({ action, setting, saving, status, onChange, preview = null }) {
         </SectionMessage>
       )}
       <WhatIf view={preview} />
+      <Baseline view={baseline} />
       <Text weight="semibold">Error budget</Text>
       <RadioGroup
         name={`budget-${action}`}
@@ -370,7 +382,7 @@ function Admin() {
           </SectionMessage>
         ) : null}
       </Stack>
-      <Dial action="clear" setting={settings.clear} saving={saving === 'clear'} status={at('clear')} onChange={change} preview={whatIfView(preview, settings.clear.budget)} />
+      <Dial action="clear" setting={settings.clear} saving={saving === 'clear'} status={at('clear')} onChange={change} preview={whatIfView(preview, settings.clear.budget)} baseline={baselineView(baseline, settings.clear.budget)} />
       <Dial action="link" setting={settings.link} saving={saving === 'link'} status={at('link')} onChange={change} />
       <AutoAct on={autoAct} saving={saving === 'autoAct'} status={at('autoAct')} onChange={switchAutoAct} projects={actProjects} onSaveProjects={saveProjects} />
       <Section title="What people said">

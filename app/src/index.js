@@ -11,10 +11,11 @@ import { readDecision, record } from './log.js';
 import { readPauses, recheck, withPauses } from './pause.js';
 import { readQueue } from './queue.js';
 import { withRetry } from './retry.js';
+import baseline from './baseline.js';
 import policies from './policy.js';
 import { activePolicies, readActProjects, readAutoAct, readBudgets } from './settings.js';
 import { triage } from './triage.js';
-import { ASK_QUEUE_JQL } from './view.js';
+import { ASK_QUEUE_JQL, baselineView } from './view.js';
 import { PAGE_SIZE, collectWindow, windowJql } from './window.js';
 
 // Forge storage, through the small interface settings.js, log.js and feedback.js take.
@@ -238,7 +239,9 @@ export async function triageIssue(payload) {
 // MCP tool: what guarantee does each installed policy give?
 export async function explainPolicy() {
   const active = await openPolicies(await readBudgets(store, policies));
-  return { link: describePolicy(active.link), clear: describePolicy(active.clear) };
+  const clear = describePolicy(active.clear);
+  const against = baselineView(baseline, active.clear?.alpha);
+  return { link: describePolicy(active.link), clear: against ? { ...clear, againstStatedConfidence: against.text } : clear };
 }
 
 // MCP tool: which tickets in a project wait for a person? A failure is said as one, so an
