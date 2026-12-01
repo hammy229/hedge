@@ -52,14 +52,14 @@ a.arrow:hover::after { transform: translateY(1px) rotate(45deg); }
 a.arrow:hover, a.plain:hover { color: var(--cobalt); text-decoration-color: currentColor; }
 
 /* ---------- rail ---------- */
-.rail { position: fixed; z-index: 10; inset: 0 auto 0 0; width: var(--rail); overflow: hidden; display: flex; flex-direction: column; gap: 48px; padding: 24px 0; background: var(--paper); border-right: 1px solid var(--rule); transition: width .45s var(--ease); }
+.rail { position: fixed; z-index: 10; inset: 0 auto 0 0; width: var(--rail); overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; gap: 48px; padding: 24px 0; background: var(--paper); border-right: 1px solid var(--rule); transition: width .45s var(--ease); }
 .rail:hover, .rail:focus-within { width: 180px; }
 .rail-mark { display: flex; align-items: center; gap: 14px; padding-left: 24px; color: var(--ink); text-decoration: none; }
 .rail-mark svg { flex: none; }
 .rail-name { font-family: var(--serif); font-size: 22px; opacity: 0; transition: opacity .3s var(--ease); }
 .rail:hover .rail-name, .rail:focus-within .rail-name { opacity: 1; }
 .rail ul { list-style: none; display: flex; flex-direction: column; gap: 4px; }
-.rail li a { display: flex; align-items: center; height: clamp(48px, calc((100dvh - 160px) / 6), 110px); padding-left: 25px; color: var(--graphite); font-size: 14px; text-decoration: none; white-space: nowrap; transition: height .45s var(--ease), color .15s linear; }
+.rail li a { display: flex; align-items: center; height: clamp(40px, calc((100dvh - 170px) / 7), 110px); padding-left: 25px; color: var(--graphite); font-size: 14px; text-decoration: none; white-space: nowrap; transition: height .45s var(--ease), color .15s linear; }
 .rail li a span { display: block; writing-mode: vertical-rl; transform: rotate(180deg); }
 .rail:hover li a, .rail:focus-within li a { height: 40px; }
 .rail:hover li a span, .rail:focus-within li a span { writing-mode: horizontal-tb; transform: none; }
