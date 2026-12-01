@@ -31,3 +31,8 @@ test('the replay shows readable text but triages the raw text, so calls match th
   assert.match(demo50.description, /^Overview/);
   assert.deepEqual(r.counts, { link: 0, clear: 118, ask: 32 });
 });
+
+test('a heading needs a space after its marker, so version numbers survive', () => {
+  assert.equal(readable('h1.5 release notes'), 'h1.5 release notes');
+  assert.equal(readable('h2. Steps'), 'Steps');
+});

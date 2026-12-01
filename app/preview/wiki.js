@@ -9,8 +9,8 @@ const emphasis = (mark) => new RegExp(`${EDGE_BEFORE}\\${mark}(\\S(?:[^${mark}\\
 export function readable(text) {
   if (!text) return '';
   return text
-    .replace(/^h[1-6]\.\s*/gm, '')
-    .replace(/^bq\.\s*/gm, '')
+    .replace(/^h[1-6]\.[ \t]+/gm, '')
+    .replace(/^bq\.[ \t]+/gm, '')
     .replace(/![^!\s|][^!\n]*?(?:\|[^!\n]*)?!/g, '(image)')
     .replace(/\{(?:code|noformat|quote|panel|color)(?::[^}]*)?\}/g, '')
     .replace(/\{\{([^}\n]+)\}\}/g, '$1')
