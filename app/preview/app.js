@@ -185,7 +185,7 @@ function bars(caption, rows) {
     h('figcaption', {}, caption),
     h('dl', {}, rows.map((r) => h(`div${r.on ? '.on' : ''}`, {},
       h('dt', {}, r.name),
-      h('dd', {}, h(`span.bar${r.baseline ? '.is-baseline' : ''}`, { style: `width:${Math.max((r.value / max) * 100, 0.6)}%` }), h('span.v', {}, r.label))))));
+      h('dd', {}, h(`span.bar${r.baseline ? '.is-baseline' : ''}`, { style: `width:calc((100% - 7em) * ${Math.max(r.value / max, 0.006)})` }), h('span.v', {}, r.label))))));
 }
 
 function renderDial() {
