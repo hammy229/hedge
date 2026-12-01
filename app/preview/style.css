@@ -156,10 +156,10 @@ button.sq:hover, button.sq:focus-visible { transform: scale(1.18); position: rel
 .cands { list-style: none; border-top: 1px solid var(--rule-strong); }
 .cands li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
 .cands li > span:first-child { display: flex; align-items: center; gap: 10px; }
-.cands button { color: var(--cobalt); font-family: var(--mono); font-size: 14px; font-weight: 500; }
+.cands button { flex: none; white-space: nowrap; color: var(--cobalt); font-family: var(--mono); font-size: 14px; font-weight: 500; }
 .cands button:hover { text-decoration: underline; text-underline-offset: 4px; }
 .cands .title { font-size: 14px; }
-.cands .score { font-family: var(--mono); font-size: 13px; color: var(--graphite); }
+.cands .score { flex: none; font-family: var(--mono); font-size: 13px; color: var(--graphite); }
 .note { font-size: 13px; color: var(--graphite); margin-top: 6px; }
 .truth { border-radius: 4px; padding: 14px 18px; font-size: 15px; background: var(--paper-deep); }
 .truth.bad { background: var(--vermilion-tint); color: #5e1a0e; }
