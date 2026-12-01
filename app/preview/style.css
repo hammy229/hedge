@@ -78,6 +78,7 @@ main, .site-foot { margin-left: var(--rail); }
 .hero-links { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 36px; }
 
 .field { min-width: 0; display: grid; gap: 18px; }
+.field:empty { aspect-ratio: 1 / 1.09; } /* the grid's own shape, so it fills in without pushing the page down */
 .squares { display: grid; grid-template-columns: repeat(15, 1fr); gap: clamp(3px, .5vw, 6px); }
 .sq { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--cobalt); transition: background-color .45s var(--ease), transform .2s var(--ease); }
 button.sq:hover, button.sq:focus-visible { transform: scale(1.18); position: relative; z-index: 1; }
