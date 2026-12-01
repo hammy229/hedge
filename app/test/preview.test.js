@@ -53,7 +53,13 @@ test('the server serves the page, the shared view code and the API, and nothing 
 test('the page names its own icon, so browsers never ask for a missing favicon.ico', async () => {
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(new URL('../preview/index.html', import.meta.url), 'utf8');
-  assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,[^"]+">/);
+  const href = html.match(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,([^"]+)">/);
+  assert.ok(href, 'no SVG icon link');
+  const svg = decodeURIComponent(href[1]);
+  assert.match(svg, /^<svg xmlns='http:\/\/www\.w3\.org\/2000\/svg' viewBox='0 0 24 24'>/);
+  assert.match(svg, /<\/svg>$/);
+  assert.equal(svg.match(/<rect /g).length, 9, 'the nine squares of the rail mark');
+  assert.equal(svg.match(/<g[ >]/g).length, svg.match(/<\/g>/g).length);
 });
 
 test('without scripts the page still states the measured baseline, not a missing one', async () => {
