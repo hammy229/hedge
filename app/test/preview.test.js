@@ -55,3 +55,13 @@ test('the page names its own icon, so browsers never ask for a missing favicon.i
   const html = await readFile(new URL('../preview/index.html', import.meta.url), 'utf8');
   assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,[^"]+">/);
 });
+
+test('without scripts the page still states the measured baseline, not a missing one', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../preview/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /No LLM baseline yet/);
+  const b = (await import('../src/baseline.js')).default;
+  const at3 = b.rows.find((r) => r.alpha === 0.03);
+  assert.ok(html.includes(`clears ${(at3.agent.coverage[0] * 100).toFixed(1)}% of held-out tickets`));
+  assert.ok(html.includes(`Hedge at 3% clears ${(at3.hedge.coverage[0] * 100).toFixed(1)}%`));
+});
