@@ -9,6 +9,7 @@ import policies from '../src/policy.js';
 import seed from '../src/seed.js';
 import { activePolicies } from '../src/settings.js';
 import { triage } from '../src/triage.js';
+import { readable } from './wiki.js';
 
 const T0 = Date.parse('2026-12-01T00:00:00Z');
 const PROJECT = 'DEMO';
@@ -41,7 +42,7 @@ export function replay(clear = policies.clear.alpha) {
     return {
       key: issue.key,
       summary: issue.fields.summary,
-      description: issue.fields.description,
+      description: readable(issue.fields.description),
       source: seed.issues[i].source,
       knownDuplicateOf,
       result,
