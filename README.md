@@ -14,6 +14,35 @@
 > It runs on a Forge development install, and a production build has an install link. Judges' steps are in [docs/TESTING.md](docs/TESTING.md).
 > See [docs/PLAN.md](docs/PLAN.md).
 
+## See it
+
+![150 real Jira issues replayed through Hedge at a 3% budget: blue cleared, ochre sent to a person, red the duplicates it cleared by mistake](docs/img/demo-hero.png)
+
+Each square is one of 150 public Jira issues, filed in order and run through the gate the Jira app
+ships. At a 3% budget Hedge clears 118, sends 32 to a person, and gets 3 wrong (red). The first 30
+always go to a person, since a project that small has too little history to compare against.
+
+<table>
+<tr>
+<td width="36%"><img src="docs/img/demo-panel.png" alt="Hedge's issue panel on DEMO-50: cleared as a new report at a 3% budget, the reason, the closest earlier issues, and the known answer showing it was really a duplicate"></td>
+<td>
+
+**The panel, word for word.** The call, the budget it was certified under, why, and the closest
+earlier issues. The demo also shows the dataset's known answer, so this one is a visible miss:
+DEMO-50 was cleared, but it duplicates DEMO-44.
+
+**It stops itself.** Every right or wrong verdict is a bet against the budget. Here 200 simulated
+calls with 15% wrong paused Hedge after 29 verdicts, and from then on it asks about every ticket
+until an admin resumes it.
+
+</td>
+</tr>
+</table>
+
+![The pause test after simulated verdicts at 15% wrong: evidence 49 against a limit of 20, paused after 29 verdicts](docs/img/demo-pause.png)
+
+Try all of it in the [live demo](https://hedge-delta.vercel.app), or locally with `cd app && npm run preview`.
+
 ## Results
 
 Only numbers this repo produces. Real-data rows come from [docs/results.md](docs/results.md):
