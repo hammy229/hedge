@@ -49,3 +49,9 @@ test('the server serves the page, the shared view code and the API, and nothing 
     server.close();
   }
 });
+
+test('the page names its own icon, so browsers never ask for a missing favicon.ico', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../preview/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,[^"]+">/);
+});
