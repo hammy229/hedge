@@ -20,14 +20,23 @@ function Gadget() {
   const [out, setOut] = useState(null);
   const [error, setError] = useState(null);
 
-  // Read again whenever the saved project changes.
+  // Read once the context is in, and again when the saved project changes. A late answer
+  // for a project no longer saved is dropped.
+  const ready = Boolean(context);
   const projectKey = config?.projectKey ?? null;
   useEffect(() => {
-    if (!context) return;
+    if (!ready) return undefined;
+    let live = true;
     setOut(null);
     setError(null);
-    invoke('gadget', { projectKey }).then(setOut, (e) => setError(panelFailure(e?.message).text));
-  }, [context, projectKey]);
+    invoke('gadget', { projectKey }).then(
+      (r) => live && setOut(r),
+      (e) => live && setError(panelFailure(e?.message).text),
+    );
+    return () => {
+      live = false;
+    };
+  }, [ready, projectKey]);
 
   if (error) {
     return (
