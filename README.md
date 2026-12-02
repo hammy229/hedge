@@ -32,14 +32,14 @@ earlier issues. The demo also shows the dataset's known answer, so this one is a
 DEMO-50 was cleared, but it duplicates DEMO-44.
 
 **It stops itself.** Every right or wrong verdict is a bet against the budget. Here 200 simulated
-calls with 15% wrong paused Hedge after 29 verdicts, and from then on it asks about every ticket
+calls with 15% wrong paused Hedge after 23 verdicts, 4 of them wrong, and from then on it asks about every ticket
 until an admin resumes it.
 
 </td>
 </tr>
 </table>
 
-![The pause test after simulated verdicts at 15% wrong: evidence 49 against a limit of 20, paused after 29 verdicts](docs/img/demo-pause.png)
+![The pause test after simulated verdicts at 15% wrong: evidence 22 against a limit of 20, paused after 23 verdicts](docs/img/demo-pause.png)
 
 Try all of it in the [live demo](https://hedge-delta.vercel.app), or locally with `cd app && npm run preview`.
 
