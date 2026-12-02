@@ -4,7 +4,7 @@ These steps start from an empty Jira Cloud site. They take about fifteen minutes
 
 > Steps 2 to 5 were checked on a deployed install on Nov 22 2026, and steps 5.5 and 5.6 on
 > Nov 24, with the queue question in Rovo chat. Steps 5.7 to 5.9 are covered by unit tests so far. Step 1 (the install link)
-> and the MCP steps in 6 get checked when the production build is shared.
+> and the MCP steps in 7 get checked when the production build is shared.
 
 ## 1. Install
 
@@ -94,7 +94,23 @@ issues).
    page compares the share marked wrong with the budget, and says when there are too few
    reviews to tell.
 
-## 6. Through an agent (Rovo or Atlassian MCP, optional)
+## 6. On a dashboard (optional)
+
+The **Hedge queue** gadget puts one project's queue on a Jira dashboard, next to the
+gadgets a team already reads each morning. The gadget step has unit tests but has not
+been checked on a deployed install yet.
+
+1. Open **Dashboards**, create a dashboard (or edit one), and choose **Add gadget**.
+2. Search for **Hedge queue** and add it.
+3. Type `DEMO` as the project key and choose **Save**.
+4. The gadget says whether Hedge is clearing new reports, and at which budget, or that
+   it is asking a person about every ticket and why (for example, after the pause in
+   step 5.8). Below that it lists up to five tickets labeled `hedge-ask`, oldest first, with how
+   long each has waited. **Open the whole queue** opens the same search in Jira.
+5. Each viewer sees only the tickets they can open: the gadget reads Jira as the person
+   looking at the dashboard.
+
+## 7. Through an agent (Rovo or Atlassian MCP, optional)
 
 In Rovo chat, pick the **Hedge** agent and ask "Is DEMO-50 a duplicate?" It calls the same
 `triage-issue` action as the panel, so it reports the same call, and it only reports: it
