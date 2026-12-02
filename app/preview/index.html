@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hedge: a Jira triage agent that only acts when it can prove it</title>
   <meta name="description" content="Hedge acts on a Jira ticket only when a calibrated test shows it stays inside the error rate you set, and asks a person about the rest. 150 real issues, replayed in your browser.">
-  <meta name="theme-color" content="#fafaf7">
+  <meta name="theme-color" content="#ffffff">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%232b3a9e'%3E%3Crect x='2' y='2' width='6' height='6' rx='1.5'/%3E%3Crect x='9' y='2' width='6' height='6' rx='1.5'/%3E%3Crect x='2' y='9' width='6' height='6' rx='1.5'/%3E%3Crect x='16' y='9' width='6' height='6' rx='1.5'/%3E%3Crect x='9' y='16' width='6' height='6' rx='1.5'/%3E%3C/g%3E%3Crect x='16' y='2' width='6' height='6' rx='1.5' fill='%23c9cff0'/%3E%3Crect x='9' y='9' width='6' height='6' rx='1.5' fill='%23ecd7a6'/%3E%3Crect x='2' y='16' width='6' height='6' rx='1.5' fill='%23c9cff0'/%3E%3Crect x='16' y='16' width='6' height='6' rx='1.5' fill='%23c63d24'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600;700&family=Spectral:ital,wght@0,300;0,400;0,500;1,400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@400;500&family=Inter+Tight:wght@300;400;500;600;700&display=swap">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <nav class="rail" aria-label="Sections">
-    <a class="rail-mark" href="#live" aria-label="Hedge, back to the top">
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+  <header class="top">
+    <a class="brand" href="#live" aria-label="Hedge, back to the top">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
         <rect x="2" y="2" width="6" height="6" rx="1.5" fill="var(--cobalt)" />
         <rect x="9" y="2" width="6" height="6" rx="1.5" fill="var(--cobalt)" />
         <rect x="16" y="2" width="6" height="6" rx="1.5" fill="var(--cobalt-pale)" />
@@ -26,42 +26,48 @@
         <rect x="9" y="16" width="6" height="6" rx="1.5" fill="var(--cobalt)" />
         <rect x="16" y="16" width="6" height="6" rx="1.5" fill="var(--vermilion)" />
       </svg>
-      <span class="rail-name">Hedge</span>
+      <span class="brand-name">hedge</span>
     </a>
-    <ul>
-      <li><a href="#live"><span>Live</span></a></li>
-      <li><a href="#try"><span>Try it</span></a></li>
-      <li><a href="#budget"><span>Budget</span></a></li>
-      <li><a href="#stops"><span>Stops</span></a></li>
-      <li><a href="#results"><span>Results</span></a></li>
-      <li><a href="#how"><span>How</span></a></li>
-      <li><a href="#limits"><span>Limits</span></a></li>
-    </ul>
-  </nav>
+    <nav class="topnav" aria-label="Sections">
+      <a href="#live">Live</a>
+      <a href="#try">Try it</a>
+      <a href="#budget">Budget</a>
+      <a href="#stops">Stops</a>
+      <a href="#results">Results</a>
+      <a href="#how">How</a>
+      <a href="#limits">Limits</a>
+    </nav>
+    <a class="cta" href="https://github.com/hammy229/hedge" target="_blank" rel="noreferrer">Read the code</a>
+  </header>
 
   <main>
-    <section class="hero" id="live">
+    <section class="hero dark" id="live">
       <div class="hero-text">
-        <h1>A Jira triage agent that only acts when it can prove it.</h1>
-        <p class="lead">
-          You pick an error budget, say 3%. Hedge clears a ticket from duplicate review only when a calibrated test
-          shows that at most 3% of what it clears are really duplicates. Everything else goes to a person, with the reason.
-        </p>
-        <p class="hero-honest">
-          Each square here is one of 150 real public Jira issues, filed in order and run through the same gate the
-          Jira app ships. Change the budget and watch which ones Hedge is allowed to touch. Red squares are its mistakes.
-        </p>
-        <p class="hero-links">
-          <a class="arrow" href="#try">Open an issue</a>
-          <a class="arrow" href="#budget">Move the budget</a>
-          <a class="plain" href="https://github.com/hammy229/hedge" target="_blank" rel="noreferrer">Read the code</a>
-        </p>
+        <p class="tag solid">Atlassian Codegeist 2026</p>
+        <h1>A Jira triage agent <span class="dim">that only acts when it can prove it.</span></h1>
       </div>
       <figure class="field" id="field" aria-label="The 150 sample issues and Hedge's call on each"></figure>
+      <p class="hero-links">
+        <a class="btn-solid" href="#try">Open an issue</a>
+        <a class="btn-line" href="#budget">Move the budget</a>
+      </p>
+    </section>
+
+    <section class="mission">
+      <p class="tag">The idea</p>
+      <p class="statement">
+        You pick an error budget, say 3%. Hedge clears a ticket from duplicate review only when a calibrated test
+        shows that at most 3% of what it clears are really duplicates. Everything else goes to a person, with the reason.
+      </p>
+      <p class="hero-honest">
+        Each square above is one of 150 real public Jira issues, filed in order and run through the same gate the
+        Jira app ships. Change the budget and watch which ones Hedge is allowed to touch. Red squares are its mistakes.
+      </p>
     </section>
 
     <section class="band split" id="try">
       <div class="band-head">
+        <p class="tag">01 · Try it</p>
         <h2>Open any ticket and see Hedge's call.</h2>
         <p>
           This is the panel Hedge shows inside Jira, word for word: the call, the budget it was certified under, why,
@@ -77,6 +83,7 @@
 
     <section class="band" id="budget">
       <div class="band-wide">
+        <p class="tag">02 · The dial</p>
         <h2>A tighter budget means fewer actions, never more mistakes than you allowed.</h2>
         <p class="band-lead">
           Every budget on the dial was certified on held-out tickets at once, so an admin can move it any time
@@ -86,8 +93,9 @@
       <div id="dial"></div>
     </section>
 
-    <section class="band split" id="stops">
+    <section class="band split dark" id="stops">
       <div class="band-head">
+        <p class="tag">03 · Stops</p>
         <h2>When people say it's wrong too often, it stops itself.</h2>
         <p>
           The certified budget assumes new tickets look like the old ones. On your site they may not, so every verdict
@@ -104,6 +112,7 @@
 
     <section class="band" id="results">
       <div class="band-wide">
+        <p class="tag">04 · Results</p>
         <h2>Measured on 2.7 million public Jira issues.</h2>
         <p class="band-lead">
           The gate was trained on older tickets, certified on a fresh calibration draw, then checked on the latest
@@ -124,9 +133,10 @@
       </p>
     </section>
 
-    <section class="band split" id="how">
+    <section class="band split sky" id="how">
       <div class="band-head">
-        <h2>How it decides.</h2>
+        <p class="tag">05 · How it works</p>
+        <h2>How does Hedge decide?</h2>
         <p>Small models, one statistical test, and a rule to ask whenever it can't prove it.</p>
       </div>
       <ol class="steps">
@@ -140,6 +150,7 @@
 
     <section class="band split" id="limits">
       <div class="band-head">
+        <p class="tag">06 · Limits</p>
         <h2>What it doesn't do yet.</h2>
         <p>The guarantee bounds how often Hedge is wrong. It doesn't promise never.</p>
       </div>
@@ -152,12 +163,31 @@
     </section>
   </main>
 
-  <footer class="site-foot">
-    <div class="footer-meta">
-      <p>Made by <a class="plain" href="https://github.com/hammy229" target="_blank" rel="noreferrer">Arham Doshi</a></p>
-      <p>Built for Atlassian Codegeist 2026 · <a class="plain" href="https://github.com/hammy229/hedge" target="_blank" rel="noreferrer">github.com/hammy229/hedge</a></p>
+  <footer class="site-foot dark">
+    <div class="foot-top">
+      <p class="foot-claim">The triage agent that proves it before it acts.</p>
+      <div class="foot-cols">
+        <ul>
+          <li><a href="#live"><span>1.1</span>Live</a></li>
+          <li><a href="#try"><span>1.2</span>Try it</a></li>
+          <li><a href="#budget"><span>1.3</span>Budget</a></li>
+          <li><a href="#stops"><span>1.4</span>Stops</a></li>
+        </ul>
+        <ul>
+          <li><a href="#results"><span>2.1</span>Results</a></li>
+          <li><a href="#how"><span>2.2</span>How</a></li>
+          <li><a href="#limits"><span>2.3</span>Limits</a></li>
+        </ul>
+        <ul>
+          <li><a href="https://github.com/hammy229/hedge" target="_blank" rel="noreferrer"><span>3.1</span>Code</a></li>
+          <li><a href="https://github.com/hammy229/hedge/blob/main/docs/results.md" target="_blank" rel="noreferrer"><span>3.2</span>Methods</a></li>
+          <li><a href="https://github.com/hammy229/hedge/blob/main/docs/TESTING.md" target="_blank" rel="noreferrer"><span>3.3</span>Install guide</a></li>
+          <li><a href="https://github.com/hammy229" target="_blank" rel="noreferrer"><span>3.4</span>Arham Doshi</a></li>
+        </ul>
+      </div>
     </div>
     <p class="attribution" id="foot"></p>
+    <p class="wordmark" aria-hidden="true">hedge</p>
   </footer>
   <script type="module" src="/app.js"></script>
 </body>

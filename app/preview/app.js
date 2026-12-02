@@ -275,8 +275,8 @@ function render() {
   if (against) document.getElementById('baseline').replaceChildren(h('b', {}, against.title), h('p', {}, against.text));
 }
 
-/* ---------- rail: the section in the middle of the window is current ---------- */
-const links = [...document.querySelectorAll('.rail li a')];
+/* ---------- nav: the section in the middle of the window is current ---------- */
+const links = [...document.querySelectorAll('.topnav a')];
 const observer = new IntersectionObserver((entries) => {
   for (const e of entries) {
     if (!e.isIntersecting) continue;
