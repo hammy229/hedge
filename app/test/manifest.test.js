@@ -5,7 +5,7 @@ import { dirname } from 'node:path';
 import manifest from '@forge/manifest';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
-import { ADMIN_MODULE, QUEUE_MODULE } from '../src/resolver.js';
+import { ADMIN_MODULE, GADGET_MODULE, QUEUE_MODULE } from '../src/resolver.js';
 
 // forge lint needs a login; the schema and reference checks it runs do not.
 test('the manifest passes the Forge schema and reference checks', async () => {
@@ -34,4 +34,5 @@ test('the page keys the resolver checks are the ones the manifest declares', () 
   const { modules } = parse(readFileSync(new URL('../manifest.yml', import.meta.url), 'utf8'));
   assert.equal(modules['jira:projectPage'][0].key, QUEUE_MODULE);
   assert.equal(modules['jira:adminPage'][0].key, ADMIN_MODULE);
+  assert.equal(modules['jira:dashboardGadget'][0].key, GADGET_MODULE);
 });

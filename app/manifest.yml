@@ -111,6 +111,21 @@ modules:
       resolver:
         function: resolver-fn
       render: native
+  jira:dashboardGadget:
+    - key: hedge-gadget
+      title: Hedge queue
+      description: >
+        One project's tickets waiting for a person to decide whether they are duplicates,
+        oldest first, and whether Hedge is clearing new reports or asking about every ticket.
+      thumbnail: https://cdn.jsdelivr.net/gh/hammy229/hedge@main/app/static/icon.svg
+      resource: gadget
+      resolver:
+        function: resolver-fn
+      render: native
+      refreshable: true
+      edit:
+        resource: gadget-edit
+        render: native
   jira:adminPage:
     - key: hedge-admin
       title: Hedge error budget
@@ -141,6 +156,10 @@ resources:
     path: src/frontend/queue.jsx
   - key: admin
     path: src/frontend/admin.jsx
+  - key: gadget
+    path: src/frontend/gadget.jsx
+  - key: gadget-edit
+    path: src/frontend/gadget-edit.jsx
   - key: static
     path: static
 app:
