@@ -10,7 +10,7 @@
 > Status: in progress for Atlassian Codegeist 2026 (due Dec 22, 2026). The certified 3% clear
 > policy ships in the app, with an issue panel, an admin error-budget dial, a decision log,
 > an opt-in trigger that labels new issues with Hedge's call, right-or-wrong verdicts that
-> pause Hedge when they show it is over budget, and a Rovo agent.
+> pause Hedge when they show it is over budget, a project queue page, a dashboard gadget, and a Rovo agent.
 > It runs on a Forge development install, and a production build has an install link. Judges' steps are in [docs/TESTING.md](docs/TESTING.md).
 > See [docs/PLAN.md](docs/PLAN.md).
 
@@ -117,7 +117,8 @@ tickets where a calibrated statistical test shows the error rate among its actio
    the panel, and the admin page compares the share marked wrong with the budget.
    A wrong call goes back to the `hedge-ask` queue. A queued ticket is answered from its
    panel or from the project's Hedge queue page, which shows the closest earlier issues and
-   writes the duplicate link as the person who picks one.
+   writes the duplicate link as the person who picks one. A dashboard gadget lists a project's
+   oldest waiting tickets and says whether Hedge is clearing or asking right now.
 8. Every verdict is tested against the budget. When the evidence is strong enough, Hedge
    pauses that action everywhere until an admin resumes it.
 
@@ -189,7 +190,7 @@ hedge/
 │   ├── src/policy.js       calibrated policies per action, written by ml/ (link is not certified)
 │   ├── src/index.js        tool handlers: triage-issue, explain-policy, list-queue
 │   ├── src/queue.js        the tickets of a project that wait for a person
-│   ├── src/frontend/       issue panel, project queue page and admin page (UI Kit)
+│   ├── src/frontend/       issue panel, project queue page, dashboard gadget and admin page (UI Kit)
 │   └── test/               node:test suite
 ├── fixtures/features.json  feature cases shared by the Python and JavaScript tests
 ├── fixtures/bm25.json      retrieval cases shared by both, written by hedge.contract
