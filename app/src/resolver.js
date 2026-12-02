@@ -4,11 +4,11 @@ import { answerSummary, readAnswer, saveAnswer } from './answers.js';
 import { budgetOptions } from './budget.js';
 import { feedbackSummary, readFeedback, saveFeedback } from './feedback.js';
 import { forgetAccounts } from './forget.js';
-import { gadgetConfig } from './gadget.js';
+import { gadgetConfig, gadgetState } from './gadget.js';
 import { describePolicy } from './gate.js';
 import { leaveQueueAsUser, linkAsUser, openPolicies, projectQueue, queueCount, requeueAsUser, runTriage, seedProgress, seedProject, store } from './index.js';
 import { readLog } from './log.js';
-import { checkAfterVerdict, pausesForAdmin, resume } from './pause.js';
+import { checkAfterVerdict, pausesForAdmin, readPauses, resume } from './pause.js';
 import { inProject } from './queue.js';
 import policies from './policy.js';
 import { ACTIONS, readActProjects, readAutoAct, readBudgets, saveActProjects, saveAutoAct, saveBudget } from './settings.js';
@@ -61,14 +61,17 @@ export const handlers = {
     ),
   // The dashboard gadget: one project's queue, read as the person viewing the dashboard so
   // Jira's permissions decide what they see, and whether Hedge clears or asks right now.
-  // The key is the one saved with the gadget; the payload's is used only if Jira's context
-  // carries none.
+  // The key is the one saved with the gadget; the payload's is read only when Jira's
+  // context carries no configuration at all.
   gadget: async ({ payload, context } = {}) => {
     if (context?.moduleKey !== GADGET_MODULE) throw new Error('This queue can only be read from the Hedge dashboard gadget.');
-    const projectKey = gadgetConfig(context?.extension?.gadgetConfiguration ?? payload);
+    const saved = context?.extension?.gadgetConfiguration;
+    const projectKey = gadgetConfig(saved === undefined || saved === null ? payload : saved);
     if (!projectKey) return { configured: false };
-    const [queue, state] = await Promise.all([projectQueue(projectKey), openPolicies(await readBudgets(store, policies))]);
-    return { configured: true, queue, state: { clear: describeGate(state.clear) } };
+    // Neither read throws: an unreadable budget falls back to the default, an unreadable
+    // pause reads as paused.
+    const [budgets, pauses] = await Promise.all([readBudgets(store, policies), readPauses(store)]);
+    return { configured: true, queue: await projectQueue(projectKey), state: gadgetState(policies, budgets, pauses) };
   },
   answerSummary: ({ context } = {}) => {
     adminOnly(context, 'Answers can only be read from the admin page.');
@@ -135,15 +138,6 @@ export const handlers = {
     return seedProgress(payload?.projectKey);
   },
 };
-
-// Only what the gadget shows: never the threshold or the calibration details.
-function describeGate(policy) {
-  return {
-    calibrated: policy?.calibrated === true,
-    alpha: Number.isFinite(policy?.alpha) ? policy.alpha : null,
-    closedBecause: typeof policy?.closedBecause === 'string' ? policy.closedBecause : null,
-  };
-}
 
 function adminOnly(context, message) {
   if (context?.moduleKey !== ADMIN_MODULE) throw new Error(message);

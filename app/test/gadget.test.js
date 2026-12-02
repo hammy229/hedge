@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GADGET_TEXT, gadgetConfig, gadgetView } from '../src/gadget.js';
+import { GADGET_TEXT, gadgetConfig, gadgetState, gadgetView } from '../src/gadget.js';
 
 const now = Date.parse('2026-12-02T12:00:00Z');
 const queue = {
@@ -11,7 +11,7 @@ const queue = {
     { key: 'DEMO-8', summary: '', created: null },
   ],
 };
-const open = { clear: { calibrated: true, alpha: 0.03 } };
+const open = { open: true, alpha: 0.03 };
 
 test('the gadget names the queue, its oldest tickets and the budget Hedge clears at', () => {
   const v = gadgetView({ queue, state: open }, now);
@@ -33,7 +33,7 @@ test('the gadget shows at most five tickets and says how many more there are', (
   assert.equal(v.moreNote, '2 more wait.');
   const paged = gadgetView({ queue: { ...many, more: true }, state: open }, now);
   assert.equal(paged.headline, 'At least 7 tickets wait for a person in DEMO');
-  assert.equal(paged.moreNote, 'More wait.');
+  assert.equal(paged.moreNote, '2 more wait here, and more after them.');
 });
 
 test('an empty queue says so', () => {
@@ -42,13 +42,23 @@ test('an empty queue says so', () => {
   assert.equal(v.headline, 'Nothing waits for a person in DEMO');
 });
 
-test('a paused or uncalibrated gate is shown as asking about every ticket', () => {
-  const paused = gadgetView({ queue, state: { clear: { calibrated: false, closedBecause: 'Hedge paused itself: too many wrong.' } } }, now);
+test('a closed gate says only that Hedge asks, and the coarse reason, never the verdict counts', () => {
+  const paused = gadgetView({ queue, state: { open: false, why: 'paused' } }, now);
   assert.equal(paused.state.tone, 'ask');
-  assert.match(paused.state.text, /^Hedge asks a person about every ticket\. Hedge paused itself/);
-  const none = gadgetView({ queue, state: {} }, now);
-  assert.equal(none.state.tone, 'ask');
-  assert.equal(none.state.text, 'Hedge asks a person about every ticket.');
+  assert.equal(paused.state.text, 'Hedge asks a person about every ticket: it paused itself after people marked too many of its calls wrong. A site admin can resume it.');
+  assert.doesNotMatch(paused.state.text, /\d/);
+  assert.match(gadgetView({ queue, state: { open: false, why: 'unreadable' } }, now).state.text, /could not read whether it is paused/);
+  assert.equal(gadgetView({ queue, state: {} }, now).state.text, 'Hedge asks a person about every ticket.');
+});
+
+test('the gadget state comes from the budget, the policy and the pauses alone', () => {
+  const policies = { clear: { calibrated: true, alpha: 0.03 } };
+  const at = (p) => ({ ...p, calibrated: true });
+  assert.deepEqual(gadgetState(policies, { clear: 0.025 }, { clear: { paused: false } }, at), { open: true, alpha: 0.025 });
+  assert.deepEqual(gadgetState(policies, { clear: 0.03 }, { clear: { paused: true, wrong: 4, reviewed: 9 } }, at), { open: false, why: 'paused' });
+  assert.deepEqual(gadgetState(policies, { clear: 0.03 }, { clear: { paused: true, unreadable: true } }, at), { open: false, why: 'unreadable' });
+  assert.deepEqual(gadgetState(policies, { clear: 0.03 }, {}, at), { open: false, why: 'unreadable' });
+  assert.deepEqual(gadgetState(policies, { clear: 0.02 }, { clear: { paused: false } }, () => ({ calibrated: false })), { open: false, why: 'uncalibrated' });
 });
 
 test('the gadget reads only a well-formed project key from its configuration', () => {

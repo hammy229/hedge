@@ -2,6 +2,7 @@
 // and whether Hedge is clearing new reports right now or asking about every ticket. Plain
 // data, kept out of the JSX so node:test can check it.
 
+import { atBudget } from './budget.js';
 import { queueJql } from './queue.js';
 import { queueView } from './view.js';
 
@@ -26,17 +27,31 @@ export function gadgetConfig(config) {
 
 const pct = (x) => `${+(x * 100).toFixed(2)}%`;
 
-// What the clear gate does now. A closed gate (paused, unreadable, or never calibrated)
-// asks about every ticket, and says why when it knows.
-function stateView(clear) {
-  if (clear?.calibrated === true && Number.isFinite(clear?.alpha)) {
-    return { tone: 'clear', text: `Hedge clears new reports at a ${pct(clear.alpha)} error budget and asks a person about the rest.` };
-  }
-  const why = typeof clear?.closedBecause === 'string' && clear.closedBecause !== '' ? ` ${clear.closedBecause}` : '';
-  return { tone: 'ask', text: `Hedge asks a person about every ticket.${why}` };
+// Whether the clear gate is open now, from the admin's budget, the shipped policy and the
+// pauses. Only a coarse reason leaves the resolver: the verdict counts behind a pause are
+// for the admin page, and a dashboard can be shared with anyone.
+export function gadgetState(policies, budgets, pauses, at = atBudget) {
+  const pause = pauses?.clear;
+  if (pause?.paused !== false) return { open: false, why: pause?.paused === true && !pause.unreadable ? 'paused' : 'unreadable' };
+  const policy = at(policies?.clear, budgets?.clear);
+  if (policy?.calibrated !== true || !Number.isFinite(budgets?.clear)) return { open: false, why: 'uncalibrated' };
+  return { open: true, alpha: budgets.clear };
 }
 
-// queue: readQueue's answer (oldest first, up to one page). state: the open policies.
+const CLOSED = Object.freeze({
+  paused: ': it paused itself after people marked too many of its calls wrong. A site admin can resume it.',
+  unreadable: ': it could not read whether it is paused.',
+  uncalibrated: ': no threshold is certified at the chosen budget.',
+});
+
+function stateView(state) {
+  if (state?.open === true && Number.isFinite(state.alpha)) {
+    return { tone: 'clear', text: `Hedge clears new reports at a ${pct(state.alpha)} error budget and asks a person about the rest.` };
+  }
+  return { tone: 'ask', text: `Hedge asks a person about every ticket${CLOSED[state?.why] ?? '.'}` };
+}
+
+// queue: readQueue's answer (oldest first, up to one page). state: gadgetState's answer.
 export function gadgetView({ queue, state }, now = Date.now()) {
   const project = queue?.projectKey ?? '';
   const all = queueView(queue, [], now).rows;
@@ -47,14 +62,14 @@ export function gadgetView({ queue, state }, now = Date.now()) {
   if (n === 0 && !more) headline = `Nothing waits for a person in ${project}`;
   const hidden = n - Math.min(n, GADGET_ROWS);
   let moreNote = '';
-  if (more) moreNote = 'More wait.';
-  else if (hidden > 0) moreNote = `${hidden} more wait.`;
+  if (hidden > 0) moreNote = more ? `${hidden} more wait here, and more after them.` : `${hidden} more wait.`;
+  else if (more) moreNote = 'More wait.';
   return {
     headline,
     rows: all.slice(0, GADGET_ROWS).map(({ key, href, title, waited }) => ({ key, href, title, waited })),
     empty: n === 0 && !more,
     moreNote,
     allHref: PROJECT_KEY.test(project) ? `/issues/?jql=${encodeURIComponent(queueJql(project))}` : null,
-    state: stateView(state?.clear),
+    state: stateView(state),
   };
 }
