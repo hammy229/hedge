@@ -4,6 +4,7 @@ import { answerSummary, readAnswer, saveAnswer } from './answers.js';
 import { budgetOptions } from './budget.js';
 import { feedbackSummary, readFeedback, saveFeedback } from './feedback.js';
 import { forgetAccounts } from './forget.js';
+import { gadgetConfig } from './gadget.js';
 import { describePolicy } from './gate.js';
 import { leaveQueueAsUser, linkAsUser, openPolicies, projectQueue, queueCount, requeueAsUser, runTriage, seedProgress, seedProject, store } from './index.js';
 import { readLog } from './log.js';
@@ -15,6 +16,7 @@ import { whatIf } from './whatif.js';
 
 export const ADMIN_MODULE = 'hedge-admin';
 export const QUEUE_MODULE = 'hedge-queue';
+export const GADGET_MODULE = 'hedge-gadget';
 
 // @forge/resolver is CommonJS: Node's ESM loader wraps it, the Forge bundler does not.
 const Resolver = ResolverModule.default ?? ResolverModule;
@@ -57,6 +59,17 @@ export const handlers = {
       { issueKey: queuedKey(payload, context), answer: payload?.answer, duplicateOf: payload?.duplicateOf },
       linkAsUser,
     ),
+  // The dashboard gadget: one project's queue, read as the person viewing the dashboard so
+  // Jira's permissions decide what they see, and whether Hedge clears or asks right now.
+  // The key is the one saved with the gadget; the payload's is used only if Jira's context
+  // carries none.
+  gadget: async ({ payload, context } = {}) => {
+    if (context?.moduleKey !== GADGET_MODULE) throw new Error('This queue can only be read from the Hedge dashboard gadget.');
+    const projectKey = gadgetConfig(context?.extension?.gadgetConfiguration ?? payload);
+    if (!projectKey) return { configured: false };
+    const [queue, state] = await Promise.all([projectQueue(projectKey), openPolicies(await readBudgets(store, policies))]);
+    return { configured: true, queue, state: { clear: describeGate(state.clear) } };
+  },
   answerSummary: ({ context } = {}) => {
     adminOnly(context, 'Answers can only be read from the admin page.');
     return answerSummary(store);
@@ -122,6 +135,15 @@ export const handlers = {
     return seedProgress(payload?.projectKey);
   },
 };
+
+// Only what the gadget shows: never the threshold or the calibration details.
+function describeGate(policy) {
+  return {
+    calibrated: policy?.calibrated === true,
+    alpha: Number.isFinite(policy?.alpha) ? policy.alpha : null,
+    closedBecause: typeof policy?.closedBecause === 'string' ? policy.closedBecause : null,
+  };
+}
 
 function adminOnly(context, message) {
   if (context?.moduleKey !== ADMIN_MODULE) throw new Error(message);

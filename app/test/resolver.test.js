@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ADMIN_MODULE, QUEUE_MODULE, handlers } from '../src/resolver.js';
+import { ADMIN_MODULE, GADGET_MODULE, QUEUE_MODULE, handlers } from '../src/resolver.js';
 import { listQueue } from '../src/index.js';
 import policies from '../src/policy.js';
 
@@ -120,5 +120,18 @@ test('only the admin page may read the budget preview', async () => {
 test('only the admin page may rewrite stored entries', async () => {
   for (const context of [{ moduleKey: 'hedge-panel' }, {}, undefined]) {
     await assert.rejects(handlers.forget({ context }), /admin page/);
+  }
+});
+
+test('only the dashboard gadget may read a queue through the gadget handler', async () => {
+  for (const context of [{ moduleKey: 'hedge-panel' }, { moduleKey: QUEUE_MODULE }, {}, undefined]) {
+    await assert.rejects(handlers.gadget({ payload: { projectKey: 'DEMO' }, context }), /dashboard gadget/);
+  }
+  assert.equal(GADGET_MODULE, 'hedge-gadget');
+});
+
+test('a gadget with no project key is told to configure itself, without reading Jira', async () => {
+  for (const extension of [{}, { gadgetConfiguration: { projectKey: 'not a key!' } }]) {
+    assert.deepEqual(await handlers.gadget({ context: { moduleKey: GADGET_MODULE, extension } }), { configured: false });
   }
 });
