@@ -8,7 +8,7 @@ import baseline from '../baseline.js';
 import { runSeed } from '../seedloop.js';
 import {
   TONE, ACTION_TEXT, ACT_PROJECTS_HINT, ASK_QUEUE_HREF, ASK_QUEUE_JQL, AUTO_ACT_TEXT, actProjectsSaved, answersText, pauseViews, resumed, CHART_NOTE, LOG_HEAD, autoActSaved, budgetSaved, dialView, logRows, seedView,
-  baselineView, summaryView, verdictView, whatIfView,
+  baselineView, setupView, summaryView, verdictView, whatIfView,
 } from '../view.js';
 
 const card = xcss({
@@ -41,6 +41,21 @@ function Section({ title, children }) {
   );
 }
 
+// The first-run checklist; gone once every step is done.
+function Setup({ view }) {
+  if (!view.show) return null;
+  return (
+    <Section title={view.title}>
+      {view.steps.map((step, i) => (
+        <Inline key={step.key} space="space.100" alignBlock="start">
+          <Lozenge appearance={step.done ? 'success' : 'default'}>{step.done ? 'Done' : `Step ${i + 1}`}</Lozenge>
+          <Text color={step.done ? 'color.text.subtlest' : 'color.text'}>{step.text}</Text>
+        </Inline>
+      ))}
+    </Section>
+  );
+}
+
 // A saved or failed change, shown next to the control it came from.
 function Status({ status }) {
   if (!status) return null;
@@ -65,7 +80,6 @@ function Summary({ view }) {
           </Box>
         ))}
       </Inline>
-      {view.hint ? <Text color="color.text.subtle">{view.hint}</Text> : null}
     </Stack>
   );
 }
@@ -376,6 +390,7 @@ function Admin() {
         <Paused views={pauseViews(pauses)} saving={saving === 'resume'} onResume={resume} />
         <Status status={at('resume')} />
         <Summary view={summaryView(settings, autoAct, log, actProjects, waiting)} />
+        <Setup view={setupView({ autoAct, log })} />
         {loadError ? (
           <SectionMessage appearance="error">
             <Text>{loadError}</Text>

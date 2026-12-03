@@ -287,8 +287,29 @@ export function summaryView(settings, autoAct, log, projects = [], waiting = nul
       { key: 'queue', label: 'Waiting for a person', value: Number.isInteger(waiting) ? String(waiting) : 'Unknown', href: ASK_QUEUE_HREF },
       { key: 'log', label: 'Recent decisions', value: String(count) },
     ],
-    hint: count === 0 ? 'No decisions yet. Add sample data at the bottom of this page, then open one of its issues.' : '',
   };
+}
+
+// The first-run checklist on the admin page, for a site that has never seen Hedge act:
+// each step is ticked from what the log and the settings already show, and the whole list
+// goes away once every step is done. Nothing here is stored.
+export function setupView({ autoAct, log } = {}) {
+  const entries = Array.isArray(log) ? log : [];
+  const steps = [
+    {
+      key: 'call',
+      text: 'Open an issue and read Hedge\'s call in its panel. On an empty site, add the sample data at the bottom of this page first.',
+      done: entries.some((e) => e?.via === 'panel' || e?.via === 'queue'),
+    },
+    { key: 'auto', text: 'Turn on acting on new issues below.', done: autoAct === true },
+    {
+      key: 'acted',
+      text: `File a new issue in that project. Within a few seconds Hedge labels it ${LABELS.clear} or ${LABELS.ask}, and the call shows in the log.`,
+      done: entries.some((e) => e?.via === 'trigger' && e?.applied === true),
+    },
+  ];
+  const n = steps.filter((s) => s.done).length;
+  return { show: n < steps.length, title: `Getting started: ${n} of ${steps.length} done`, steps };
 }
 
 // The confirmation after a budget is saved, from the budgets setBudget returns.

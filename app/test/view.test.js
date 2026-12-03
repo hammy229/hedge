@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   AUTO_ACT_TEXT, FEW_REVIEWS, TONE, actProjectsSaved, autoActSaved, budgetSaved, dialView, logRows, panelFailure, panelView, summaryView, verdictStatus, verdictView,
-  ASK_QUEUE_HREF, answerChoices, answerStatus, answersText, pauseViews, queueView, resumed,
+  ASK_QUEUE_HREF, answerChoices, answerStatus, answersText, pauseViews, queueView, resumed, setupView,
 } from '../src/view.js';
 
 test('a cleared ticket shows its budget and what was searched', () => {
@@ -94,8 +94,8 @@ test('the summary shows each budget, the switch and the log size', () => {
   };
   const v = summaryView(settings, true, [{}, {}]);
   assert.deepEqual(v.tiles.map((t) => t.value), ['3%', 'Always asks', 'On', 'Unknown', '2']);
-  assert.equal(v.hint, '');
-  assert.match(summaryView(settings, false, []).hint, /No decisions yet/);
+  // An empty site is guided by the first-run checklist instead.
+  assert.equal('hint' in summaryView(settings, false, []), false);
   assert.equal(summaryView(null, undefined, null).tiles[2].value, 'Off');
 });
 
@@ -290,4 +290,29 @@ test('the queue page is empty only when Jira listed nothing and has no more', ()
   const more = queueView({ projectKey: 'DEMO', tickets: [{ key: 'DEMO-9', summary: 'x', created: null }], more: true }, ['DEMO-9']);
   assert.equal(more.empty, false);
   assert.match(more.moreNote, /refresh/);
+});
+
+test('the first-run checklist ticks each step from what the site has done, and hides once all are done', () => {
+  const fresh = setupView({ autoAct: false, log: [] });
+  assert.equal(fresh.show, true);
+  assert.deepEqual(fresh.steps.map((s) => s.done), [false, false, false]);
+  assert.match(fresh.title, /0 of 3/);
+  assert.match(fresh.steps[0].text, /sample data/);
+
+  const seen = setupView({ autoAct: true, log: [{ via: 'panel', issueKey: 'DEMO-1' }] });
+  assert.deepEqual(seen.steps.map((s) => s.done), [true, true, false]);
+  assert.match(seen.title, /2 of 3/);
+
+  // A trigger call only counts once its label is on the issue.
+  const failed = setupView({ autoAct: true, log: [{ via: 'trigger', applied: false }] });
+  assert.equal(failed.steps[2].done, false);
+
+  const all = setupView({ autoAct: true, log: [{ via: 'queue' }, { via: 'trigger', applied: true }] });
+  assert.equal(all.show, false);
+});
+
+test('the checklist reads unknown settings as not done', () => {
+  const v = setupView({ autoAct: null, log: null });
+  assert.equal(v.show, true);
+  assert.deepEqual(v.steps.map((s) => s.done), [false, false, false]);
 });
