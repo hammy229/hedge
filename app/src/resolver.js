@@ -68,10 +68,14 @@ export const handlers = {
     const saved = context?.extension?.gadgetConfiguration;
     const projectKey = gadgetConfig(saved === undefined || saved === null ? payload : saved);
     if (!projectKey) return { configured: false };
-    // Neither read throws: an unreadable budget falls back to the default, an unreadable
-    // pause reads as paused.
-    const [budgets, pauses] = await Promise.all([readBudgets(store, policies), readPauses(store)]);
-    return { configured: true, queue: await projectQueue(projectKey), state: gadgetState(policies, budgets, pauses) };
+    // No read throws: an unreadable budget falls back to the default, an unreadable pause
+    // reads as paused.
+    // An unreadable acting switch reads as off, an unreadable project list as acting nowhere.
+    const [budgets, pauses, autoAct, projects] = await Promise.all([
+      readBudgets(store, policies), readPauses(store), readAutoAct(store), readActProjects(store),
+    ]);
+    const state = gadgetState({ policies, budgets, pauses, autoAct, projects, projectKey });
+    return { configured: true, queue: await projectQueue(projectKey), state };
   },
   // The gadget's edit screen checks the typed key as the person configuring it, so a
   // dashboard is never saved pointing at a project they cannot open.

@@ -107,7 +107,8 @@ been checked on a deployed install yet.
    nothing is saved.
 4. The gadget says whether Hedge is clearing new reports, and at which budget, or that
    it is asking a person about every ticket and why (for example, after the pause in
-   step 5.8). Below that it lists up to five tickets labeled `hedge-ask`, oldest first, with how
+   step 5.8). With acting on new issues off, or on only in other projects, it says Hedge
+   is not labeling new reports there. Below that it lists up to five tickets labeled `hedge-ask`, oldest first, with how
    long each has waited. **Open the whole queue** opens the same search in Jira.
 5. Each viewer sees only the tickets they can open: the gadget reads Jira as the person
    looking at the dashboard.

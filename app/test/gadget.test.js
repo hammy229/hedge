@@ -51,14 +51,28 @@ test('a closed gate says only that Hedge asks, and the coarse reason, never the 
   assert.equal(gadgetView({ queue, state: {} }, now).state.text, 'Hedge asks a person about every ticket.');
 });
 
-test('the gadget state comes from the budget, the policy and the pauses alone', () => {
+test('the gadget state comes from the budget, the policy, the pauses and where Hedge acts', () => {
   const policies = { clear: { calibrated: true, alpha: 0.03 } };
   const at = (p) => ({ ...p, calibrated: true });
-  assert.deepEqual(gadgetState(policies, { clear: 0.025 }, { clear: { paused: false } }, at), { open: true, alpha: 0.025 });
-  assert.deepEqual(gadgetState(policies, { clear: 0.03 }, { clear: { paused: true, wrong: 4, reviewed: 9 } }, at), { open: false, why: 'paused' });
-  assert.deepEqual(gadgetState(policies, { clear: 0.03 }, { clear: { paused: true, unreadable: true } }, at), { open: false, why: 'unreadable' });
-  assert.deepEqual(gadgetState(policies, { clear: 0.03 }, {}, at), { open: false, why: 'unreadable' });
-  assert.deepEqual(gadgetState(policies, { clear: 0.02 }, { clear: { paused: false } }, () => ({ calibrated: false })), { open: false, why: 'uncalibrated' });
+  const base = { policies, budgets: { clear: 0.025 }, pauses: { clear: { paused: false } }, autoAct: true, projects: [], projectKey: 'DEMO' };
+  assert.deepEqual(gadgetState(base, at), { open: true, alpha: 0.025 });
+  assert.deepEqual(gadgetState({ ...base, pauses: { clear: { paused: true, wrong: 4, reviewed: 9 } } }, at), { open: false, why: 'paused' });
+  assert.deepEqual(gadgetState({ ...base, pauses: { clear: { paused: true, unreadable: true } } }, at), { open: false, why: 'unreadable' });
+  assert.deepEqual(gadgetState({ ...base, pauses: {} }, at), { open: false, why: 'unreadable' });
+  assert.deepEqual(gadgetState(base, () => ({ calibrated: false })), { open: false, why: 'uncalibrated' });
+  // A fresh install has acting off: nothing is cleared, whatever the budget says.
+  assert.deepEqual(gadgetState({ ...base, autoAct: false }, at), { open: false, why: 'off' });
+  assert.deepEqual(gadgetState({ ...base, projects: ['OPS'] }, at), { open: false, why: 'elsewhere' });
+  assert.deepEqual(gadgetState({ ...base, projects: null }, at), { open: false, why: 'elsewhere' });
+  assert.deepEqual(gadgetState({ ...base, projects: ['DEMO'] }, at), { open: true, alpha: 0.025 });
+  assert.deepEqual(gadgetState(), { open: false, why: 'unreadable' });
+});
+
+test('with acting off the gadget says Hedge only reports, not that it asks about every ticket', () => {
+  const off = gadgetView({ queue, state: { open: false, why: 'off' } }, now).state.text;
+  assert.match(off, /acting on new issues is off/);
+  assert.doesNotMatch(off, /every ticket/);
+  assert.match(gadgetView({ queue, state: { open: false, why: 'elsewhere' } }, now).state.text, /only in others/);
 });
 
 test('the gadget reads only a well-formed project key from its configuration', () => {

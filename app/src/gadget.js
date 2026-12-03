@@ -3,6 +3,7 @@
 // data, kept out of the JSX so node:test can check it.
 
 import { atBudget } from './budget.js';
+import { actsIn } from './settings.js';
 import { queueJql } from './queue.js';
 import { queueView } from './view.js';
 
@@ -46,14 +47,17 @@ export async function checkGadgetProject(read, config) {
 
 const pct = (x) => `${+(x * 100).toFixed(2)}%`;
 
-// Whether the clear gate is open now, from the admin's budget, the shipped policy and the
-// pauses. Only a coarse reason leaves the resolver: the verdict counts behind a pause are
-// for the admin page, and a dashboard can be shared with anyone.
-export function gadgetState(policies, budgets, pauses, at = atBudget) {
+// Whether Hedge clears new reports in the gadget's project right now: acting must be on
+// for that project, the action unpaused and a threshold certified at the admin's budget.
+// Only a coarse reason leaves the resolver: the verdict counts behind a pause are for the
+// admin page, and a dashboard can be shared with anyone.
+export function gadgetState({ policies, budgets, pauses, autoAct, projects, projectKey } = {}, at = atBudget) {
   const pause = pauses?.clear;
   if (pause?.paused !== false) return { open: false, why: pause?.paused === true && !pause.unreadable ? 'paused' : 'unreadable' };
   const policy = at(policies?.clear, budgets?.clear);
   if (policy?.calibrated !== true || !Number.isFinite(budgets?.clear)) return { open: false, why: 'uncalibrated' };
+  if (autoAct !== true) return { open: false, why: 'off' };
+  if (!actsIn(projects, projectKey)) return { open: false, why: 'elsewhere' };
   return { open: true, alpha: budgets.clear };
 }
 
@@ -63,7 +67,15 @@ const CLOSED = Object.freeze({
   uncalibrated: ': no threshold is certified at the chosen budget.',
 });
 
+// Acting switched off is not asking: nothing is labeled, and each issue's panel still
+// gives Hedge's call.
+const NOT_ACTING = Object.freeze({
+  off: 'Hedge does not label new reports: acting on new issues is off. Each issue still shows its call in the Hedge panel.',
+  elsewhere: 'Hedge does not label new reports in this project: a site admin turned acting on only in others. Each issue still shows its call in the Hedge panel.',
+});
+
 function stateView(state) {
+  if (NOT_ACTING[state?.why]) return { tone: 'ask', text: NOT_ACTING[state.why] };
   if (state?.open === true && Number.isFinite(state.alpha)) {
     return { tone: 'clear', text: `Hedge clears new reports at a ${pct(state.alpha)} error budget and asks a person about the rest.` };
   }
