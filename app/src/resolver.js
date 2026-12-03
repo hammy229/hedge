@@ -30,7 +30,7 @@ export const handlers = {
   feedback: async ({ payload, context } = {}) => {
     const issueKey = context?.extension?.issue?.key;
     if (typeof issueKey !== 'string' || issueKey === '') throw new Error('Verdicts can only be given from an issue.');
-    const saved = await saveFeedback(store, { issueKey, verdict: payload?.verdict, accountId: context?.accountId });
+    const saved = await saveFeedback(store, { issueKey, verdict: payload?.verdict, shown: typeof payload?.shown === 'string' ? payload.shown : null, accountId: context?.accountId });
     // An answered ticket stays out of the queue, whatever anyone thinks of the old call.
     const requeued = (await readAnswer(store, issueKey)) ? null : await requeueAsUser(saved);
     const pause = await checkAfterVerdict(store, saved);

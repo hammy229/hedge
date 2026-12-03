@@ -22,14 +22,15 @@ function Eyebrow({ children }) {
 }
 
 // A person's verdict on the call, which the admin page compares with the error budget.
-function Verdict({ counts }) {
+// shown is the call on screen, so a verdict never lands on a different one.
+function Verdict({ counts, shown }) {
   const [state, setState] = useState('idle');
   const [error, setError] = useState(null);
   const [outcome, setOutcome] = useState(null);
   const send = (verdict) => {
     setState('sending');
     setError(null);
-    invoke('feedback', { verdict }).then(
+    invoke('feedback', { verdict, shown }).then(
       (saved) => {
         setOutcome(saved ?? null);
         setState(verdict);
@@ -198,7 +199,7 @@ function Panel() {
 
       {v.notes.map((n) => <Text key={n} size="small" color="color.text.subtlest">{n}</Text>)}
 
-      {v.queued ? <Answer candidates={v.candidates} /> : <Verdict counts={v.verdictCounts} />}
+      {v.queued ? <Answer candidates={v.candidates} /> : <Verdict counts={v.verdictCounts} shown={v.decision} />}
     </Stack>
   );
 }

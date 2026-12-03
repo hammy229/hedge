@@ -101,3 +101,16 @@ test('verdicts cut at the storage cap are an error, not a smaller count', async 
   const store = { list: async () => cut };
   await assert.rejects(feedbackWith(store), /too many verdicts/i);
 });
+
+test('a verdict on a call other than the one Hedge carried out is refused, not filed against it', async () => {
+  const store = memory();
+  await logged(store, 'DEMO-60', 'clear', 'trigger', true);
+  // Hedge has since paused, so the panel shows ask while the label says it cleared.
+  await logged(store, 'DEMO-60', 'ask', 'panel');
+  await assert.rejects(saveFeedback(store, { issueKey: 'DEMO-60', verdict: 'right', shown: 'ask', accountId: 'u1' }), /cleared it when it was filed/);
+  assert.deepEqual(await readFeedback(store), []);
+  const saved = await saveFeedback(store, { issueKey: 'DEMO-60', verdict: 'wrong', shown: 'clear', accountId: 'u1' });
+  assert.equal(saved.decision, 'clear');
+  // Callers that send no shown call (older panels) keep the old behavior.
+  assert.equal((await saveFeedback(store, { issueKey: 'DEMO-60', verdict: 'wrong', accountId: 'u2' })).decision, 'clear');
+});

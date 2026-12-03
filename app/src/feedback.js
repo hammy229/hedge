@@ -50,10 +50,19 @@ export async function readFeedback(store) {
   }
 }
 
-export async function saveFeedback(store, { issueKey, verdict, accountId = null, at = new Date().toISOString() }) {
+const DID = { clear: 'cleared it', link: 'marked it a likely duplicate', ask: 'asked a person about it' };
+
+// shown is the call the panel showed. The panel triages afresh, so after a pause or a new
+// budget it can differ from what the trigger did when the issue was filed. A verdict is
+// then refused rather than counted against a call the person did not see.
+export async function saveFeedback(store, { issueKey, verdict, shown = null, accountId = null, at = new Date().toISOString() }) {
   if (!VERDICTS.includes(verdict)) throw new Error('A verdict must be right or wrong.');
   const decided = await readDecision(store, issueKey);
   if (!decided) throw new Error(`Hedge has no decision on ${issueKey} to review.`);
+  if (shown !== null && shown !== decided.decision) {
+    const did = DID[decided.decision] ?? 'made another call';
+    throw new Error(`Hedge ${did} when it was filed, which is not the call shown here, so this verdict was not saved.`);
+  }
   const entry = {
     issueKey,
     decision: decided.decision,
