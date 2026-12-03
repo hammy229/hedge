@@ -15,7 +15,7 @@ test('only the admin page may move the dial', async () => {
 });
 
 test('unreachable storage keeps the default budget on the dial but closes the gate, since Hedge may be paused', async () => {
-  const s = await handlers.settings();
+  const s = await handlers.settings({ context: { moduleKey: ADMIN_MODULE } });
   assert.equal(s.clear.budget, policies.clear.alpha);
   assert.ok(s.clear.options.some((o) => o.isDefault && o.certified));
   assert.match(s.clear.guarantee, /could not read whether it is paused/);
@@ -143,4 +143,12 @@ test('only the gadget may check a project key, and a malformed one never reaches
   const out = await handlers.gadgetProject({ payload: { projectKey: 'not a key!' }, context: { moduleKey: GADGET_MODULE } });
   assert.equal(out.ok, false);
   assert.match(out.error, /looks like DEMO/);
+});
+
+test('the budgets and the acting switch are read only from the admin page', async () => {
+  for (const moduleKey of ['hedge-panel', 'hedge-queue', 'hedge-gadget', undefined]) {
+    await assert.rejects(handlers.settings({ context: { moduleKey } }), /admin page/);
+    await assert.rejects(handlers.autoAct({ context: { moduleKey } }), /admin page/);
+  }
+  assert.equal(await handlers.autoAct({ context: { moduleKey: ADMIN_MODULE } }), false);
 });

@@ -111,9 +111,16 @@ export const handlers = {
     adminOnly(context, 'The queue can only be counted from the admin page.');
     return queueCount();
   },
-  settings,
+  // Read only by the admin page, like everything else it shows.
+  settings: async ({ context } = {}) => {
+    adminOnly(context, 'The budgets can only be read from the admin page.');
+    return settings();
+  },
   setBudget,
-  autoAct: () => readAutoAct(store),
+  autoAct: async ({ context } = {}) => {
+    adminOnly(context, 'Acting on new issues can only be read from the admin page.');
+    return readAutoAct(store);
+  },
   // Turning acting on lets Hedge edit every new issue, so only the admin page may.
   setAutoAct: async ({ payload, context } = {}) => {
     adminOnly(context, 'Acting on new issues can only be switched from the admin page.');
