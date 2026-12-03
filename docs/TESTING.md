@@ -72,10 +72,11 @@ issues).
 
 1. On the admin page, turn on **Act on new issues**. It is off on a fresh install.
 2. Create a new ticket in `DEMO`. Within a few seconds Hedge triages it and adds one label:
-   `hedge-cleared` for a new report, `hedge-ask` for one a person must decide, or
-   `hedge-duplicate` for a likely duplicate (Hedge never writes the link itself, since the
-   app can see issues the reporter might not). The panel on that ticket now says Hedge
-   carried the call out.
+   `hedge-cleared` for a new report, or `hedge-ask` for one a person must decide. A likely
+   duplicate is asked about too: the trigger reads Jira as the app, which can see issues
+   the reporter cannot, so neither a link nor a duplicate label is written. Its panel, read
+   as you, names the closest earlier issues you can open. The panel on that ticket now says
+   what Hedge did.
 3. Search `labels = hedge-ask` to see the queue Hedge left for people.
 4. To keep Hedge to some projects, type their keys under **Only in these projects** (for
    example `DEMO`) and choose **Save projects**. Leave it empty to act in every project.

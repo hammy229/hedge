@@ -122,3 +122,14 @@ test('an unreadable project list leaves the issue alone', async () => {
   assert.deepEqual(out, { skipped: 'Hedge does not act in this project.' });
   assert.equal(d.calls.triage.length, 0);
 });
+
+test('a likely duplicate is handed to a person as an ask, naming no earlier issue', async () => {
+  const d = deps({ decision: 'link', applied: { applied: true, label: 'hedge-ask' } });
+  const out = await onCreated({ issue: { key: 'DEMO-78' } }, d);
+  assert.equal(d.calls.apply.length, 1);
+  const applied = d.calls.apply[0];
+  assert.equal(applied.decision, 'ask');
+  assert.equal('duplicateOf' in applied, false);
+  assert.match(applied.reason, /a person decides/);
+  assert.equal(out.decision, 'ask');
+});

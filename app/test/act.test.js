@@ -31,13 +31,11 @@ test('asking labels the ticket for the review queue', async () => {
   assert.deepEqual(calls[0].body, { update: { labels: [{ add: 'hedge-ask' }] } });
 });
 
-test('a duplicate call is labelled for a person to link, and the app writes no link', async () => {
+test('the app never labels a likely duplicate: that label would hint at issues the reporter cannot see', async () => {
   const { jira, calls } = fakeJira();
   const out = await applyDecision({ issueKey: 'DEMO-90', decision: 'link', duplicateOf: 'DEMO-12' }, jira, plain);
-  assert.deepEqual(out, { applied: true, label: 'hedge-duplicate', duplicateOf: 'DEMO-12' });
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].path, '/rest/api/2/issue/DEMO-90');
-  assert.deepEqual(calls[0].body, { update: { labels: [{ add: 'hedge-duplicate' }] } });
+  assert.equal(out.applied, false);
+  assert.equal(calls.length, 0);
 });
 
 test('a link without a target, an error or an unknown decision changes nothing', async () => {

@@ -338,7 +338,7 @@ export function actProjectsSaved(projects) {
 export const ACT_PROJECTS_HINT = 'Leave empty to act in every project.';
 
 export const AUTO_ACT_TEXT =
-  `When this is on, Hedge triages each new issue as it is filed and carries the call out. It labels cleared issues ${LABELS.clear}, labels likely duplicates ${LABELS.link} so a person can link them, and labels the rest ${LABELS.ask}.`;
+  `When this is on, Hedge triages each new issue as it is filed and carries the call out. It labels cleared issues ${LABELS.clear} and the rest ${LABELS.ask}, likely duplicates included: their panel shows the closest earlier issues the person can open, and the person makes the link.`;
 export const ASK_QUEUE_JQL = `labels = ${LABELS.ask} AND statusCategory != Done`;
 export const ASK_QUEUE_HREF = `/issues/?jql=${encodeURIComponent(ASK_QUEUE_JQL)}`;
 

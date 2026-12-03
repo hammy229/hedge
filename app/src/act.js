@@ -1,12 +1,14 @@
 // Carry out a triage decision on its issue, so Hedge's call is visible in Jira itself.
 //
 //   clear  label hedge-cleared: a new report, nobody needs to check it for duplicates
-//   link   label hedge-duplicate; the panel names the original and a person makes the link
 //   ask    label hedge-ask, so `labels = hedge-ask` is the queue a person works through
 //
 // The trigger writes as the app, which can see issues the reporter cannot (security
 // levels, restricted projects). A link written by the app would show the reporter the key
-// and summary of such an issue, so Hedge never creates the link itself.
+// and summary of such an issue, and even a duplicate label would tell them a hidden issue
+// looks like theirs. So a likely duplicate is never written: the trigger asks a person
+// instead (created.js), and the panel, read as that person, names what they can see.
+// hedge-duplicate stays in LABELS only for issues labeled before this rule.
 //
 // Labels are added, never set, so the issue's own labels stay. Nothing here decides: the
 // gate already did, and an error or an unknown decision changes nothing. A Jira failure
@@ -21,27 +23,26 @@ export const LABELS = Object.freeze({ clear: 'hedge-cleared', link: 'hedge-dupli
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
 const JSON_HEADERS = { Accept: 'application/json', 'Content-Type': 'application/json' };
 
+// The labels the app writes.
+const WRITES = Object.freeze({ clear: LABELS.clear, ask: LABELS.ask });
+
 export async function applyDecision(result, jira, route) {
   const issueKey = result?.issueKey;
   const decision = result?.decision;
-  if (result?.error || !ISSUE_KEY.test(String(issueKey ?? '')) || !LABELS[decision]) {
+  if (decision === 'link') return { applied: false, error: 'Hedge does not label likely duplicates as the app.' };
+  if (result?.error || !ISSUE_KEY.test(String(issueKey ?? '')) || !WRITES[decision]) {
     return { applied: false, error: 'No decision to apply.' };
-  }
-  if (decision === 'link' && !ISSUE_KEY.test(String(result.duplicateOf ?? ''))) {
-    return { applied: false, error: 'A link decision needs the issue it duplicates.' };
   }
   try {
     await jira(route`/rest/api/2/issue/${issueKey}`, {
       method: 'PUT',
       headers: JSON_HEADERS,
-      body: JSON.stringify({ update: { labels: [{ add: LABELS[decision] }] } }),
+      body: JSON.stringify({ update: { labels: [{ add: WRITES[decision] }] } }),
     });
   } catch (e) {
     return { applied: false, error: writeError(e) };
   }
-  const out = { applied: true, label: LABELS[decision] };
-  if (decision === 'link') out.duplicateOf = result.duplicateOf;
-  return out;
+  return { applied: true, label: WRITES[decision] };
 }
 
 // A person marked a call Hedge carried out as wrong: swap its label for hedge-ask, so the

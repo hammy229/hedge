@@ -12,6 +12,9 @@
 //   - an issue the trigger already handled, since Forge may deliver an event twice;
 //   - a triage that could not read Jira: its "ask" says nothing about the ticket, and a
 //     label would stick, because the trigger only fires on create.
+//
+// A likely duplicate becomes an ask. The trigger reads as the app, so the earlier issue
+// may be one the reporter cannot see, and a duplicate label would tell them it exists.
 
 import { SAMPLE_LABEL } from './act.js';
 import { actsIn } from './settings.js';
@@ -35,6 +38,14 @@ export async function onCreated(event, { readAutoAct, readActProjects = async ()
     if (Array.isArray(result.labels) && result.labels.includes(SAMPLE_LABEL)) {
       return { applied: false, error: 'Sample issues are not acted on.' };
     }
+    if (result.decision === 'link') handToPerson(result);
     return apply(result);
   });
+}
+
+// In place, since the triage logs this same result once it is applied.
+function handToPerson(result) {
+  result.decision = 'ask';
+  delete result.duplicateOf;
+  result.reason = 'Hedge found a likely duplicate. The issue it matched may be hidden from the reporter, so a person decides.';
 }

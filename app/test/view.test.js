@@ -106,7 +106,7 @@ test('saving a budget or the switch confirms what is now set', () => {
   assert.equal(budgetSaved('link', {}, setting), 'Saved.');
   assert.match(autoActSaved(true), /now acts on each new issue/);
   assert.match(autoActSaved(false), /no longer acts/);
-  assert.match(AUTO_ACT_TEXT, /labels likely duplicates hedge-duplicate so a person can link them/);
+  assert.match(AUTO_ACT_TEXT, /likely duplicates included/);
 });
 
 test('log rows format time, score and budget and tolerate gaps', () => {

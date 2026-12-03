@@ -112,9 +112,10 @@ tickets where a calibrated statistical test shows the error rate among its actio
 6. The same gate is exposed through `rovo:mcp` and a Rovo agent, so external agents such as
    Claude Desktop and Rovo chat go through it too. They only report the call.
 7. If an admin turns it on, a trigger triages each new issue as it is filed and labels it
-   `hedge-cleared`, `hedge-duplicate` or `hedge-ask`. It never writes a duplicate link by
-   itself, since the app can see issues the reporter cannot. People mark calls right or wrong in
-   the panel, and the admin page compares the share marked wrong with the budget.
+   `hedge-cleared` or `hedge-ask`. A likely duplicate goes to `hedge-ask` too: the app can
+   see issues the reporter cannot, so neither a link nor a label may hint at one. People
+   mark calls right or wrong in the panel, and the admin page compares the share marked
+   wrong with the budget.
    A wrong call goes back to the `hedge-ask` queue. A queued ticket is answered from its
    panel or from the project's Hedge queue page, which shows the closest earlier issues and
    writes the duplicate link as the person who picks one. A dashboard gadget lists a project's

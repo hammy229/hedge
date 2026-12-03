@@ -29,8 +29,8 @@ modules:
 
 
         If the site admin turned on acting on new issues, Hedge labels each new issue when
-        it is filed: hedge-cleared for a new report, hedge-duplicate for a likely duplicate
-        a person should link, and hedge-ask for one a person must decide. If the result
+        it is filed: hedge-cleared for a new report, and hedge-ask for one a person must
+        decide, likely duplicates included. If the result
         lists one of these labels, say Hedge applied that call when the issue was filed.
         Searching labels = hedge-ask shows what is waiting for a person.
 
