@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GADGET_TEXT, gadgetConfig, gadgetState, gadgetView } from '../src/gadget.js';
+import { GADGET_TEXT, checkGadgetProject, gadgetConfig, gadgetState, gadgetView } from '../src/gadget.js';
 
 const now = Date.parse('2026-12-02T12:00:00Z');
 const queue = {
@@ -67,4 +67,29 @@ test('the gadget reads only a well-formed project key from its configuration', (
   assert.equal(gadgetConfig({}), null);
   assert.equal(gadgetConfig(undefined), null);
   assert.match(GADGET_TEXT.unconfigured, /Edit/);
+});
+
+test('the edit screen saves a project key only once the viewer can open that project', async () => {
+  const asked = [];
+  const read = async (key) => {
+    asked.push(key);
+    return key === 'DEMO' ? { ok: true, status: 200, name: 'Hedge Demo' } : { ok: false, status: 404 };
+  };
+  assert.deepEqual(await checkGadgetProject(read, { projectKey: ' demo ' }), { ok: true, projectKey: 'DEMO', name: 'Hedge Demo' });
+  const missing = await checkGadgetProject(read, { projectKey: 'NOPE' });
+  assert.equal(missing.ok, false);
+  assert.match(missing.error, /NOPE/);
+  assert.deepEqual(asked, ['DEMO', 'NOPE']);
+});
+
+test('a malformed key is refused without reading Jira, and a failed read never saves', async () => {
+  let reads = 0;
+  const never = async () => { reads += 1; return { ok: true, status: 200 }; };
+  assert.deepEqual(await checkGadgetProject(never, { projectKey: 'not a key!' }), { ok: false, error: GADGET_TEXT.badKey });
+  assert.equal(reads, 0);
+  for (const read of [async () => { throw new Error('down'); }, async () => ({ ok: false, status: 503 }), async () => null]) {
+    const out = await checkGadgetProject(read, { projectKey: 'DEMO' });
+    assert.equal(out.ok, false);
+    assert.equal(out.error, GADGET_TEXT.unchecked);
+  }
 });

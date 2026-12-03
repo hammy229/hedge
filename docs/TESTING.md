@@ -102,7 +102,9 @@ been checked on a deployed install yet.
 
 1. Open **Dashboards**, create a dashboard (or edit one), and choose **Add gadget**.
 2. Search for **Hedge queue** and add it.
-3. Type `DEMO` as the project key and choose **Save**.
+3. Type `DEMO` as the project key and choose **Save**. Hedge first asks Jira, as you,
+   whether you can open that project: a key like `NOPE` is refused with a message and
+   nothing is saved.
 4. The gadget says whether Hedge is clearing new reports, and at which budget, or that
    it is asking a person about every ticket and why (for example, after the pause in
    step 5.8). Below that it lists up to five tickets labeled `hedge-ask`, oldest first, with how

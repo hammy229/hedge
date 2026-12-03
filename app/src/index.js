@@ -215,6 +215,15 @@ export function projectQueue(projectKey) {
   );
 }
 
+// Whether the caller can open a project, for the gadget's edit screen. Jira's status is
+// passed on (404: no such project, or not one they can see); the body only for its name.
+export async function readProjectAsUser(projectKey) {
+  const res = await send('user', route`/rest/api/2/project/${projectKey}`, undefined, { budget: { ms: TRIAGE_RETRY_MS } });
+  if (!res.ok) return { ok: false, status: res.status };
+  const body = await res.json();
+  return { ok: true, status: res.status, name: body?.name };
+}
+
 // How many tickets wait for a person, as the admin sees them. null when Jira did not say.
 export async function queueCount() {
   try {

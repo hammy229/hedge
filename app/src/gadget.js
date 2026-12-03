@@ -15,6 +15,7 @@ export const GADGET_TEXT = Object.freeze({
   keyHint: 'For example DEMO. You only see the tickets you can open.',
   save: 'Save',
   badKey: 'A project key looks like DEMO: capital letters, digits and underscores.',
+  unchecked: 'Hedge could not check that project with Jira. Try saving again.',
   all: 'Open the whole queue',
   failed: 'Hedge could not read the queue',
 });
@@ -23,6 +24,24 @@ export const GADGET_TEXT = Object.freeze({
 export function gadgetConfig(config) {
   const key = String(config?.projectKey ?? '').trim().toUpperCase();
   return PROJECT_KEY.test(key) ? key : null;
+}
+
+// Before the edit screen saves a key: can the person configuring the gadget open that
+// project? read(key) answers Jira's project lookup as that person ({ ok, status, name }).
+// Jira answers 404 both for a project that does not exist and for one they cannot see, and
+// the message does not tell the two apart. Any other failure saves nothing.
+export async function checkGadgetProject(read, config) {
+  const projectKey = gadgetConfig(config);
+  if (!projectKey) return { ok: false, error: GADGET_TEXT.badKey };
+  let res;
+  try {
+    res = await read(projectKey);
+  } catch {
+    return { ok: false, error: GADGET_TEXT.unchecked };
+  }
+  if (res?.status === 404) return { ok: false, error: `There is no project ${projectKey} that you can open.` };
+  if (res?.ok !== true) return { ok: false, error: GADGET_TEXT.unchecked };
+  return { ok: true, projectKey, name: typeof res.name === 'string' ? res.name : projectKey };
 }
 
 const pct = (x) => `${+(x * 100).toFixed(2)}%`;

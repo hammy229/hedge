@@ -135,3 +135,12 @@ test('a gadget with no project key is told to configure itself, without reading 
     assert.deepEqual(await handlers.gadget({ context: { moduleKey: GADGET_MODULE, extension } }), { configured: false });
   }
 });
+
+test('only the gadget may check a project key, and a malformed one never reaches Jira', async () => {
+  for (const moduleKey of ['hedge-panel', undefined, 'hedge-admin']) {
+    await assert.rejects(handlers.gadgetProject({ payload: { projectKey: 'DEMO' }, context: { moduleKey } }), /dashboard gadget/);
+  }
+  const out = await handlers.gadgetProject({ payload: { projectKey: 'not a key!' }, context: { moduleKey: GADGET_MODULE } });
+  assert.equal(out.ok, false);
+  assert.match(out.error, /looks like DEMO/);
+});

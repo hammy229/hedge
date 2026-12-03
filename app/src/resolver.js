@@ -4,9 +4,9 @@ import { answerSummary, readAnswer, saveAnswer } from './answers.js';
 import { budgetOptions } from './budget.js';
 import { feedbackSummary, readFeedback, saveFeedback } from './feedback.js';
 import { forgetAccounts } from './forget.js';
-import { gadgetConfig, gadgetState } from './gadget.js';
+import { checkGadgetProject, gadgetConfig, gadgetState } from './gadget.js';
 import { describePolicy } from './gate.js';
-import { leaveQueueAsUser, linkAsUser, openPolicies, projectQueue, queueCount, requeueAsUser, runTriage, seedProgress, seedProject, store } from './index.js';
+import { leaveQueueAsUser, linkAsUser, openPolicies, projectQueue, queueCount, readProjectAsUser, requeueAsUser, runTriage, seedProgress, seedProject, store } from './index.js';
 import { readLog } from './log.js';
 import { checkAfterVerdict, pausesForAdmin, readPauses, resume } from './pause.js';
 import { inProject } from './queue.js';
@@ -72,6 +72,12 @@ export const handlers = {
     // pause reads as paused.
     const [budgets, pauses] = await Promise.all([readBudgets(store, policies), readPauses(store)]);
     return { configured: true, queue: await projectQueue(projectKey), state: gadgetState(policies, budgets, pauses) };
+  },
+  // The gadget's edit screen checks the typed key as the person configuring it, so a
+  // dashboard is never saved pointing at a project they cannot open.
+  gadgetProject: async ({ payload, context } = {}) => {
+    if (context?.moduleKey !== GADGET_MODULE) throw new Error('Projects can only be checked from the Hedge dashboard gadget.');
+    return checkGadgetProject(readProjectAsUser, payload);
   },
   answerSummary: ({ context } = {}) => {
     adminOnly(context, 'Answers can only be read from the admin page.');
