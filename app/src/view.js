@@ -93,7 +93,8 @@ export function panelView(result) {
   if (acting === 'clear' && labels.includes(LABELS.clear)) {
     carriedOut = `Hedge carried this out when the issue was filed (label ${LABELS.clear}).`;
   } else if (acting === 'link' && labels.includes(LABELS.link)) {
-    // The trigger only labels a likely duplicate. A person makes the link.
+    // Only issues labeled before Dec 3 2026 carry this label: the trigger now asks about
+    // likely duplicates instead (created.js). A person makes the link either way.
     carriedOut = `Hedge added the label ${LABELS.link} when the issue was filed. It did not link the issues.`;
   } else if (!acting && labels.includes(LABELS.ask)) {
     carriedOut = `This ticket is in the queue waiting for a person (label ${LABELS.ask}).`;
