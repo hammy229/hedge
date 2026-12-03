@@ -60,6 +60,10 @@ test('records newest first and keeps only the latest entries', async () => {
   const log = await readLog(store, T);
   assert.equal(log.length, LOG_SIZE);
   assert.equal(log[0].issueKey, `PROJ-${LOG_SIZE + 4}`);
+  // The budget preview counts every ticket of the last 30 days, not only the shown page.
+  const every = await readLog(store, T, Infinity);
+  assert.equal(every.length, LOG_SIZE + 5);
+  assert.equal(every[0].issueKey, `PROJ-${LOG_SIZE + 4}`);
 });
 
 test('a broken store never breaks triage', async () => {

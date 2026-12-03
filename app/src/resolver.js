@@ -129,10 +129,11 @@ export const handlers = {
     adminOnly(context, 'The decision log can only be read from the admin page.');
     return readLog(store);
   },
-  // Computed from the log, so the same rule applies.
+  // Computed from the log, so the same rule applies. Every logged ticket of the last 30
+  // days counts, not only the 50 the admin page lists.
   whatIf: async ({ context } = {}) => {
     adminOnly(context, 'The budget preview can only be read from the admin page.');
-    return whatIf(await readLog(store), policies.clear);
+    return whatIf(await readLog(store, Date.now(), Infinity), policies.clear);
   },
   // Sample data writes issues, so only the admin page may start it.
   seed: ({ payload, context } = {}) => {

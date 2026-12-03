@@ -44,13 +44,14 @@ export function entryFor(result, { budgets = {}, via, at = new Date().toISOStrin
   return entry;
 }
 
-export async function readLog(store, now = Date.now()) {
+// limit cuts the newest-first list for display; the budget preview passes Infinity.
+export async function readLog(store, now = Date.now(), limit = LOG_SIZE) {
   try {
     const all = await store.list(LOG_PREFIX);
     return (Array.isArray(all) ? all : [])
       .filter((e) => e && typeof e === 'object' && Date.parse(e.at) >= now - LOG_DAYS * DAY_MS)
       .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
-      .slice(0, LOG_SIZE);
+      .slice(0, limit);
   } catch {
     return [];
   }

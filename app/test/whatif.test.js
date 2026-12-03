@@ -70,13 +70,13 @@ test('the log keeps the score, and a triage that failed has none', () => {
 
 test('the admin page marks the current budget and says nothing with no tickets', () => {
   const v = whatIfView(whatIf([entry('P-1', 0.95), entry('P-2', 0.6)], policy), 0.03);
-  assert.match(v.text, /the 2 tickets in the recent log/);
+  assert.match(v.text, /the 2 tickets Hedge checked in the last 30 days/);
   assert.deepEqual(v.rows.map((r) => [r.label, r.value, r.current]), [
     ['2%', 'acts on 0 of 2', false], ['3%', 'acts on 1 of 2', true], ['5%', 'acts on 2 of 2', false],
   ]);
   assert.equal(whatIfView({ tickets: 0, rows: [] }, 0.03), null);
   assert.equal(whatIfView(undefined, 0.03), null);
-  assert.match(whatIfView(whatIf([entry('P-1', 0.95)], policy), 0.03).text, /the one ticket in the recent log/);
+  assert.match(whatIfView(whatIf([entry('P-1', 0.95)], policy), 0.03).text, /the one ticket Hedge checked in the last 30 days/);
 });
 
 test('a new score on the same call replaces the logged one, and an unfinished copy check leaves none', async () => {
