@@ -27,7 +27,13 @@ export async function saveAnswer(store, leave, { issueKey, answer, duplicateOf =
   if (left?.ok !== true) throw new Error(left?.error ?? 'Jira could not be updated.');
   const entry = { issueKey, answer, at };
   if (named) entry.duplicateOf = duplicateOf;
-  await store.set(`${ANSWER_PREFIX}${issueKey}`, entry);
+  // The label is already off, so the ticket has its answer in Jira. A failed write is not
+  // thrown: the person would see an error, retry, and be told the ticket is not queued.
+  try {
+    await store.set(`${ANSWER_PREFIX}${issueKey}`, entry);
+  } catch {
+    return { ...entry, unrecorded: true };
+  }
   return entry;
 }
 

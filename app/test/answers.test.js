@@ -86,3 +86,9 @@ test('an answer does not say who gave it', async () => {
   await saveAnswer(store, async () => ({ ok: true }), { issueKey: 'DEMO-9', answer: 'new', accountId: '5f0-person' });
   assert.equal(JSON.stringify(saved).includes('5f0-person'), false);
 });
+
+test('an answer Jira took but storage refused still counts as answered, and says it was not kept', async () => {
+  const store = { set: async () => { throw new Error('storage down'); } };
+  const out = await saveAnswer(store, ok, { issueKey: 'DEMO-7', answer: 'new', at: '2026-12-03T00:00:00Z' });
+  assert.deepEqual(out, { issueKey: 'DEMO-7', answer: 'new', at: '2026-12-03T00:00:00Z', unrecorded: true });
+});
