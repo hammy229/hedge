@@ -58,8 +58,8 @@ const ONLY_RATE_LIMIT = { statuses: [429] };
 // Waiting on rate limits, shared by all reads of one triage (retry.js).
 export const TRIAGE_RETRY_MS = 8000;
 
-// The copy search starts no page after this, which leaves time to label and log inside
-// Forge's 25 s.
+// The copy search starts no page after this long from the start of the invocation, which
+// leaves time to label and log inside Forge's 25 s.
 const COPY_DEADLINE_MS = 15000;
 
 async function jira(path, options, as = 'user', budget = null) {
@@ -116,11 +116,11 @@ export async function openPolicies(budgets) {
 // ticket and its window (as the calling user, or as the app for the trigger), gate it at
 // the admin's budgets, and log the decision. `after`, when given, carries the decision out
 // before it is logged, so the log says whether it was applied.
-export async function runTriage(rawKey, via, as = 'user', after = null) {
+export async function runTriage(rawKey, via, as = 'user', after = null, { startedAt = Date.now() } = {}) {
   const issueKey = String(rawKey ?? '').trim().toUpperCase();
   if (!ISSUE_KEY.test(issueKey)) return { error: 'issueKey must look like PROJ-123.' };
   const budgets = await readBudgets(store, policies);
-  const result = await triageAt(issueKey, await openPolicies(budgets), as);
+  const result = await triageAt(issueKey, await openPolicies(budgets), as, startedAt + COPY_DEADLINE_MS);
   if (after) {
     try {
       result.applied = await after(result);
@@ -132,9 +132,8 @@ export async function runTriage(rawKey, via, as = 'user', after = null) {
   return { ...result, budgets };
 }
 
-async function triageAt(issueKey, active, as) {
+async function triageAt(issueKey, active, as, deadline) {
   const budget = { ms: TRIAGE_RETRY_MS };
-  const deadline = Date.now() + COPY_DEADLINE_MS;
   try {
     const issue = await jira(route`/rest/api/2/issue/${issueKey}?fields=${[...FIELDS, 'labels'].join(',')}`, undefined, as, budget);
     const jql = windowJql(issue.fields?.project?.id, issue);

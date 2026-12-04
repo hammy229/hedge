@@ -133,3 +133,20 @@ test('a likely duplicate is handed to a person as an ask, naming no earlier issu
   assert.match(applied.reason, /a person decides/);
   assert.equal(out.decision, 'ask');
 });
+
+test('the trigger clock starts when the event arrives, before any storage read', async () => {
+  const d = deps();
+  let clock = 1000;
+  d.now = () => clock;
+  d.readAutoAct = async () => {
+    clock += 4000; // a slow read must count against the trigger's time
+    return true;
+  };
+  let seen;
+  d.triage = async (key, via, as, after, options) => {
+    seen = options;
+    return { issueKey: key, decision: 'ask', applied: await after({ issueKey: key, decision: 'ask' }) };
+  };
+  await onCreated({ issue: { key: 'DEMO-77' } }, d);
+  assert.deepEqual(seen, { startedAt: 1000 });
+});

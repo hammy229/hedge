@@ -19,7 +19,10 @@
 import { SAMPLE_LABEL } from './act.js';
 import { actsIn } from './settings.js';
 
-export async function onCreated(event, { readAutoAct, readActProjects = async () => [], triage, apply, alreadyHandled, seeding }) {
+// Forge gives the whole invocation 25 s, so the clock starts here, before any storage read:
+// the copy search's deadline is counted from startedAt, not from when the triage begins.
+export async function onCreated(event, { readAutoAct, readActProjects = async () => [], triage, apply, alreadyHandled, seeding, now = Date.now }) {
+  const startedAt = now();
   const issue = event?.issue;
   const key = issue?.key;
   if (typeof key !== 'string' || key === '') return { skipped: 'The event names no issue.' };
@@ -40,7 +43,7 @@ export async function onCreated(event, { readAutoAct, readActProjects = async ()
     }
     if (result.decision === 'link') handToPerson(result);
     return apply(result);
-  });
+  }, { startedAt });
 }
 
 // In place, since the triage logs this same result once it is applied.
