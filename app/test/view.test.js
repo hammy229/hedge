@@ -169,7 +169,7 @@ test('a failed or timed out call says a person decides', () => {
 test('the verdict control thanks the person and mentions the budget only for applied calls', () => {
   assert.match(verdictStatus('right', true).text, /marked this call right\. The admin page compares/);
   assert.equal(verdictStatus('wrong', false).text, 'Thanks. You marked this call wrong.');
-  assert.equal(verdictStatus('failed', true, 'Hedge has no decision on P-1 to review.').error, 'Hedge has no decision on P-1 to review. Try again.');
+  assert.equal(verdictStatus('failed', true, 'Hedge has no decision on P-1 to review.').error, 'Hedge has no decision on P-1 to review.');
   assert.equal(verdictStatus('failed', true).error, 'Could not save that. Try again.');
   assert.deepEqual(verdictStatus('idle'), { done: false, error: null });
   const base = { decision: 'clear', budgets: { clear: 0.03 } };
@@ -327,4 +327,17 @@ test('a ticket labeled cleared that the panel now asks about offers no verdict a
 test('a call that matches its label can still be reviewed', () => {
   const v = panelView({ issueKey: 'DEMO-160', decision: 'clear', labels: ['hedge-cleared'], budgets: { clear: 0.03 } });
   assert.equal(v.canReview, true);
+});
+
+test('refusals a retry cannot change are not followed by Try again', () => {
+  for (const error of [
+    'Hedge has no decision on DEMO-1 to review.',
+    'Hedge cleared it when it was filed, which is not the call shown here, so this verdict was not saved.',
+    'DEMO-1 is not in the queue.',
+  ]) {
+    assert.doesNotMatch(verdictStatus('failed', true, error).error, /Try again/);
+    assert.doesNotMatch(answerStatus('failed', error).error, /Try again/);
+  }
+  assert.match(verdictStatus('failed', true, 'Jira returned 503').error, /Try again\.$/);
+  assert.match(answerStatus('failed', null).error, /Try again\.$/);
 });

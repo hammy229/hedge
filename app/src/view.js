@@ -146,6 +146,14 @@ export function panelView(result) {
   return { kind: 'decided', decision, lozenge: LOZENGE[decision], headline, carriedOut, budget, nextStep, reasons, notes, candidates, verdictCounts, queued, canReview };
 }
 
+// Refusals that say why nothing was saved: the same click gets the same answer, so they
+// are not followed by "Try again". Errors cross Forge's invoke as text only, hence the match.
+const FINAL = [/ to review\.$/, /not the call shown here/, / is not in the queue\.$/];
+const failure = (error) => {
+  const text = sentence(error || 'Could not save that');
+  return FINAL.some((r) => r.test(text)) ? text : `${text} Try again.`;
+};
+
 // The line under the verdict buttons, for the state of the verdict control.
 // outcome is what the feedback resolver returned: whether the ticket moved to the queue, and
 // whether this verdict paused Hedge.
@@ -158,7 +166,7 @@ export function verdictStatus(state, counts, error, outcome = null) {
     const paused = outcome?.paused === true ? ' Hedge is now paused: it asks about every ticket until an admin resumes it.' : '';
     return { done: true, text: `Thanks. You marked this call ${state}.${moved}${paused}${extra}` };
   }
-  if (state === 'failed') return { done: false, error: `${sentence(error || 'Could not save that')} Try again.` };
+  if (state === 'failed') return { done: false, error: failure(error) };
   return { done: false, error: null };
 }
 
@@ -178,7 +186,7 @@ export function answerStatus(state, error, duplicateOf = null) {
   if (state === 'duplicate' && duplicateOf) return { done: true, text: `Thanks. It left the queue and is linked as a duplicate of ${duplicateOf}.` };
   if (state === 'new') return { done: true, text: `Thanks. This is a new report, and it left the queue.` };
   if (state === 'duplicate') return { done: true, text: 'Thanks. It left the queue. Add the duplicate link yourself.' };
-  if (state === 'failed') return { done: false, error: `${sentence(error || 'Could not save that')} Try again.` };
+  if (state === 'failed') return { done: false, error: failure(error) };
   return { done: false, error: null };
 }
 
