@@ -46,7 +46,7 @@ MongoDB and is not committed (see .gitignore).
 | 3 | Nov 30 to Dec 6 | Gate features (top-1 score, margin, router entropy, text length, retriever and LLM agreement), gate model, calibration, risk-coverage curves and AURC. LLM baselines through Forge LLM on 1,000 to 2,000 test tickets (stated confidence; agreement over 5 samples on a subset; estimate cost first). Export models, wire the issue trigger | |
 | 4 | Dec 7 to 13 (finals) | Admin page with the error-budget dial and live curve. Issue panel showing act or ask and why. Sample-project seeder so judges' empty sites have tickets | |
 | 5 | Dec 14 to 20 | Online threshold updates from human overrides (adaptive conformal). README results, video under 5 minutes ([script](VIDEO.md)), full install on a fresh site from the install link | |
-| 6 | Dec 21 to 22 | Submit. Then the write-up post | |
+| 6 | Dec 21 to 22 | Submit ([draft text](SUBMISSION.md)). Then the write-up post | |
 
 ## Cut line
 
