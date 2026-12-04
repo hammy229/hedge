@@ -67,6 +67,9 @@ issues).
    tickets' Hedge panels first. Changing the budget does not change these numbers.
 5. **Recent decisions** lists each decision with its score, budget, source (issue panel,
    agent or new issue) and whether it was carried out.
+6. Set the budget back to 3% before step 5, and leave it there until step 5 is done. A ticket
+   keeps the label Hedge gave it when it was filed, so after the dial moves its panel may make
+   a different call; it then says so and offers no verdict.
 
 ## 5. Let Hedge act on new issues (optional)
 
