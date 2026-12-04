@@ -184,6 +184,7 @@ export function issueCreated(event) {
     apply: (result) => applyDecision(result, (path, options) => jiraWrite(path, options, 'app'), route),
     alreadyHandled: async (key) => (await readDecision(store, key))?.via === 'trigger',
     seeding: (projectKey) => seedingNow(store, projectKey),
+    readLabels: async (key) => (await jira(route`/rest/api/2/issue/${key}?fields=labels`, undefined, 'app'))?.fields?.labels,
   });
 }
 

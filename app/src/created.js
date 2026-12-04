@@ -21,7 +21,7 @@ import { actsIn } from './settings.js';
 
 // Forge gives the whole invocation 25 s, so the clock starts here, before any storage read:
 // the copy search's deadline is counted from startedAt, not from when the triage begins.
-export async function onCreated(event, { readAutoAct, readActProjects = async () => [], triage, apply, alreadyHandled, seeding, now = Date.now }) {
+export async function onCreated(event, { readAutoAct, readActProjects = async () => [], triage, apply, alreadyHandled, seeding, readLabels = async () => null, now = Date.now }) {
   const startedAt = now();
   const issue = event?.issue;
   const key = issue?.key;
@@ -34,6 +34,11 @@ export async function onCreated(event, { readAutoAct, readActProjects = async ()
   if (!actsIn(await readActProjects(), projectKey)) return { skipped: 'Hedge does not act in this project.' };
   if (await seeding(projectKey)) return { skipped: 'Sample data is being added to this project.' };
   if (await alreadyHandled(key)) return { skipped: 'This issue was already handled.' };
+  // Jira's create event carries no labels, so a sample issue created after the seeding
+  // lease ran out would get a full window read and a Failed row in the log. One small read
+  // skips it first; if that read fails, the triage's own label check still stops it.
+  const current = await readLabels(key).catch(() => null);
+  if (Array.isArray(current) && current.includes(SAMPLE_LABEL)) return { skipped: 'Sample issues are not acted on.' };
   return triage(key, 'trigger', 'app', (result) => {
     if (result.failed) return { applied: false, error: 'Jira could not be read, so nothing was changed.' };
     // Jira's create event does not carry labels, so the check above rarely fires; the

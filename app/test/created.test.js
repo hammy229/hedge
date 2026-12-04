@@ -150,3 +150,21 @@ test('the trigger clock starts when the event arrives, before any storage read',
   await onCreated({ issue: { key: 'DEMO-77' } }, d);
   assert.deepEqual(seen, { startedAt: 1000 });
 });
+
+test('a sample issue whose event carried no labels is skipped before any triage', async () => {
+  const d = deps();
+  d.readLabels = async () => ['hedge-sample'];
+  const out = await onCreated({ issue: { key: 'DEMO-12' } }, d);
+  assert.deepEqual(out, { skipped: 'Sample issues are not acted on.' });
+  assert.equal(d.calls.triage.length, 0);
+});
+
+test('labels that cannot be read leave the decision to the triage, which checks them again', async () => {
+  const d = deps();
+  d.readLabels = async () => {
+    throw new Error('Jira returned 503');
+  };
+  const out = await onCreated({ issue: { key: 'DEMO-160' } }, d);
+  assert.equal(d.calls.triage.length, 1);
+  assert.equal(out.decision, 'clear');
+});
