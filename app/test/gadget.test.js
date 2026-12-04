@@ -63,7 +63,7 @@ test('the gadget state comes from the budget, the policy, the pauses and where H
   // A fresh install has acting off: nothing is cleared, whatever the budget says.
   assert.deepEqual(gadgetState({ ...base, autoAct: false }, at), { open: false, why: 'off' });
   assert.deepEqual(gadgetState({ ...base, projects: ['OPS'] }, at), { open: false, why: 'elsewhere' });
-  assert.deepEqual(gadgetState({ ...base, projects: null }, at), { open: false, why: 'elsewhere' });
+  assert.deepEqual(gadgetState({ ...base, projects: null }, at), { open: false, why: 'unlisted' });
   assert.deepEqual(gadgetState({ ...base, projects: ['DEMO'] }, at), { open: true, alpha: 0.025 });
   assert.deepEqual(gadgetState(), { open: false, why: 'unreadable' });
 });
@@ -106,4 +106,10 @@ test('a malformed key is refused without reading Jira, and a failed read never s
     assert.equal(out.ok, false);
     assert.equal(out.error, GADGET_TEXT.unchecked);
   }
+});
+
+test('an unreadable project list is not reported as acting only in other projects', () => {
+  const text = gadgetView({ queue, state: { open: false, why: 'unlisted' } }, now).state.text;
+  assert.match(text, /could not read which projects/);
+  assert.doesNotMatch(text, /only in others/);
 });

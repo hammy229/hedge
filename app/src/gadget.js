@@ -57,6 +57,8 @@ export function gadgetState({ policies, budgets, pauses, autoAct, projects, proj
   const policy = at(policies?.clear, budgets?.clear);
   if (policy?.calibrated !== true || !Number.isFinite(budgets?.clear)) return { open: false, why: 'uncalibrated' };
   if (autoAct !== true) return { open: false, why: 'off' };
+  // An unreadable list means Hedge acts nowhere (settings.js), which is not "only in others".
+  if (!Array.isArray(projects)) return { open: false, why: 'unlisted' };
   if (!actsIn(projects, projectKey)) return { open: false, why: 'elsewhere' };
   return { open: true, alpha: budgets.clear };
 }
@@ -72,6 +74,7 @@ const CLOSED = Object.freeze({
 const NOT_ACTING = Object.freeze({
   off: 'Hedge does not label new reports: acting on new issues is off. Each issue still shows its call in the Hedge panel.',
   elsewhere: 'Hedge does not label new reports in this project: a site admin turned acting on only in others. Each issue still shows its call in the Hedge panel.',
+  unlisted: 'Hedge does not label new reports: it could not read which projects it acts in, so it acts in none. Each issue still shows its call in the Hedge panel.',
 });
 
 function stateView(state) {
