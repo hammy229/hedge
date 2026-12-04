@@ -65,7 +65,7 @@ const COPY_DEADLINE_MS = 15000;
 
 async function jira(path, options, as = 'user', budget = null) {
   const res = await send(as, path, options, budget ? { budget } : undefined);
-  if (!res.ok) throw new Error(`Jira returned ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`Jira returned ${res.status}`), { status: res.status });
   return res.json();
 }
 

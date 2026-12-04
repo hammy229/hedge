@@ -39,3 +39,18 @@ test('a page only touches tickets of its own project', () => {
   for (const key of ['DEMO2-9', 'HR-1', 'DEMO-', 'DEMO-9/..', null]) assert.equal(inProject(key, 'DEMO'), false);
   assert.equal(inProject('DEMO-9', undefined), false);
 });
+
+test('a project Jira does not know, or the caller cannot open, is named instead of a bare 400', async () => {
+  const search = async () => {
+    const e = new Error('Jira returned 400');
+    e.status = 400;
+    throw e;
+  };
+  await assert.rejects(readQueue(search, 'nope'), { message: 'There is no project NOPE that you can open.' });
+  const down = async () => {
+    const e = new Error('Jira returned 503');
+    e.status = 503;
+    throw e;
+  };
+  await assert.rejects(readQueue(down, 'DEMO'), { message: 'Jira returned 503' });
+});

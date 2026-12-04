@@ -17,14 +17,20 @@ export function queueJql(projectKey) {
 // never look like an empty one.
 export async function readQueue(search, projectKey) {
   const jql = queueJql(projectKey);
-  const out = await search({ jql, fields: ['summary', 'created'], maxResults: QUEUE_PAGE });
+  const key = String(projectKey).trim().toUpperCase();
+  // The key is checked above, so a 400 means Jira knows no such project, or not for this
+  // person (it answers the same for both).
+  const out = await search({ jql, fields: ['summary', 'created'], maxResults: QUEUE_PAGE }).catch((e) => {
+    if (e?.status === 400) throw new Error(`There is no project ${key} that you can open.`);
+    throw e;
+  });
   if (!Array.isArray(out?.issues)) throw new Error('Jira did not return the queue.');
   const tickets = out.issues.map((i) => ({
     key: String(i?.key ?? ''),
     summary: String(i?.fields?.summary ?? ''),
     created: typeof i?.fields?.created === 'string' ? i.fields.created : null,
   }));
-  return { projectKey: String(projectKey).trim().toUpperCase(), tickets, more: Boolean(out.nextPageToken) };
+  return { projectKey: key, tickets, more: Boolean(out.nextPageToken) };
 }
 
 // A page shown in one project may only touch that project's tickets.
