@@ -199,7 +199,7 @@ function Panel() {
 
       {v.notes.map((n) => <Text key={n} size="small" color="color.text.subtlest">{n}</Text>)}
 
-      {v.queued ? <Answer candidates={v.candidates} /> : <Verdict counts={v.verdictCounts} shown={v.decision} />}
+      {v.queued ? <Answer candidates={v.candidates} /> : v.canReview ? <Verdict counts={v.verdictCounts} shown={v.decision} /> : null}
     </Stack>
   );
 }

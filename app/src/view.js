@@ -75,6 +75,7 @@ export function panelView(result) {
       candidates: [],
       verdictCounts: false,
       queued: false,
+      canReview: false,
     };
   }
   const decision = LOZENGE[result.decision] ? result.decision : 'ask';
@@ -98,6 +99,15 @@ export function panelView(result) {
     carriedOut = `Hedge added the label ${LABELS.link} when the issue was filed. It did not link the issues.`;
   } else if (!acting && labels.includes(LABELS.ask)) {
     carriedOut = `This ticket is in the queue waiting for a person (label ${LABELS.ask}).`;
+  }
+  // The trigger's label says what Hedge did when the issue was filed. After a new budget or
+  // a pause the panel's fresh call can differ, and a verdict on it would be refused
+  // (feedback.js), so the panel says what happened and offers none.
+  const labeled = labels.includes(LABELS.clear) ? 'clear' : labels.includes(LABELS.link) ? 'link' : null;
+  const changed = labeled !== null && labeled !== decision;
+  if (changed) {
+    const label = LABELS[labeled];
+    carriedOut = `Hedge labeled this ${label} when it was filed. The budget or a pause has changed since, so the call above is what Hedge would say now.`;
   }
   // In the queue, whatever the call is now: marked wrong, or filed while Hedge was paused.
   const queued = labels.includes(LABELS.ask);
@@ -131,8 +141,9 @@ export function panelView(result) {
   if (Number.isFinite(result.searched)) notes.push(`Searched the ${result.searched} most recent earlier issues in this project.`);
   if (result.copyOf && !reasons.some((r) => r.text.includes(result.copyOf))) notes.push(`Repeats the text of ${result.copyOf}.`);
   // A verdict counts against the budget only when the trigger applied the call (feedback.js).
-  const verdictCounts = acting !== null && carriedOut !== null && !queued;
-  return { kind: 'decided', decision, lozenge: LOZENGE[decision], headline, carriedOut, budget, nextStep, reasons, notes, candidates, verdictCounts, queued };
+  const verdictCounts = acting !== null && carriedOut !== null && !queued && !changed;
+  const canReview = !changed;
+  return { kind: 'decided', decision, lozenge: LOZENGE[decision], headline, carriedOut, budget, nextStep, reasons, notes, candidates, verdictCounts, queued, canReview };
 }
 
 // The line under the verdict buttons, for the state of the verdict control.

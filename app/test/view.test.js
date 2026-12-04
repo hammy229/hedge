@@ -316,3 +316,15 @@ test('the checklist reads unknown settings as not done', () => {
   assert.equal(v.show, true);
   assert.deepEqual(v.steps.map((s) => s.done), [false, false, false]);
 });
+
+test('a ticket labeled cleared that the panel now asks about offers no verdict and says why', () => {
+  const v = panelView({ issueKey: 'DEMO-160', decision: 'ask', reason: 'Score below threshold.', labels: ['hedge-cleared'], budgets: { clear: 0.02 } });
+  assert.equal(v.canReview, false);
+  assert.match(v.carriedOut, /hedge-cleared when it was filed/);
+  assert.match(v.carriedOut, /budget or a pause/);
+});
+
+test('a call that matches its label can still be reviewed', () => {
+  const v = panelView({ issueKey: 'DEMO-160', decision: 'clear', labels: ['hedge-cleared'], budgets: { clear: 0.03 } });
+  assert.equal(v.canReview, true);
+});
