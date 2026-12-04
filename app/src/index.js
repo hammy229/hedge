@@ -16,7 +16,8 @@ import policies from './policy.js';
 import { activePolicies, readActProjects, readAutoAct, readBudgets } from './settings.js';
 import { triage } from './triage.js';
 import { ASK_QUEUE_JQL, baselineView } from './view.js';
-import { PAGE_SIZE, collectWindow, windowJql } from './window.js';
+import { WINDOW } from './bm25.js';
+import { DEADLINE_MS as WINDOW_DEADLINE_MS, PAGE_SIZE, collectWindow, windowJql } from './window.js';
 
 // Forge storage, through the small interface settings.js, log.js and feedback.js take.
 // list(prefix) reads every value under a key prefix, page by page, up to LIST_MAX, and
@@ -120,7 +121,7 @@ export async function runTriage(rawKey, via, as = 'user', after = null, { starte
   const issueKey = String(rawKey ?? '').trim().toUpperCase();
   if (!ISSUE_KEY.test(issueKey)) return { error: 'issueKey must look like PROJ-123.' };
   const budgets = await readBudgets(store, policies);
-  const result = await triageAt(issueKey, await openPolicies(budgets), as, startedAt + COPY_DEADLINE_MS);
+  const result = await triageAt(issueKey, await openPolicies(budgets), as, startedAt);
   if (after) {
     try {
       result.applied = await after(result);
@@ -132,8 +133,11 @@ export async function runTriage(rawKey, via, as = 'user', after = null, { starte
   return { ...result, budgets };
 }
 
-async function triageAt(issueKey, active, as, deadline) {
+// Both reads stop at deadlines counted from startedAt, so time spent before the triage
+// (the trigger's pause recheck) is not given out twice.
+async function triageAt(issueKey, active, as, startedAt) {
   const budget = { ms: TRIAGE_RETRY_MS };
+  const deadline = startedAt + COPY_DEADLINE_MS;
   try {
     const issue = await jira(route`/rest/api/2/issue/${issueKey}?fields=${[...FIELDS, 'labels'].join(',')}`, undefined, as, budget);
     const jql = windowJql(issue.fields?.project?.id, issue);
@@ -143,7 +147,7 @@ async function triageAt(issueKey, active, as, deadline) {
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({ jql: query, fields: FIELDS, maxResults: PAGE_SIZE, nextPageToken }),
       }, as, budget);
-    const [{ window, complete }, keys] = await Promise.all([collectWindow((token) => search(jql, token), issue), projectKeys(as, budget)]);
+    const [{ window, complete }, keys] = await Promise.all([collectWindow((token) => search(jql, token), issue, WINDOW, startedAt + WINDOW_DEADLINE_MS), projectKeys(as, budget)]);
     if (!complete) {
       return { issueKey, decision: 'ask', failed: true, reason: 'Could not read the full search window, so a person decides.' };
     }
