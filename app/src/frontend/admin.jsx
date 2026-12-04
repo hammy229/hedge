@@ -164,6 +164,13 @@ function SampleData({ minWindow }) {
     }
   };
 
+  // Progress shown for another key must not keep the button disabled while a new key is typed.
+  const typeKey = (value) => {
+    setProjectKey(value);
+    setError(null);
+    setStatus((s) => (s && s.projectKey !== value.trim().toUpperCase() ? null : s));
+  };
+
   // Show saved progress for the typed key, so a reload mid-seed offers Continue.
   const lookUp = () => {
     if (projectKey.trim() === '') return;
@@ -178,7 +185,7 @@ function SampleData({ minWindow }) {
       </Text>
       <Stack space="space.050">
         <Label labelFor="seed-project">Project key</Label>
-        <Textfield id="seed-project" name="seed-project" placeholder="DEMO" defaultValue="" onChange={(e) => setProjectKey(e.target.value)} onBlur={lookUp} />
+        <Textfield id="seed-project" name="seed-project" placeholder="DEMO" defaultValue="" onChange={(e) => typeKey(e.target.value)} onBlur={lookUp} />
       </Stack>
       <Inline>
         <Button appearance="primary" isDisabled={running || v.done || projectKey.trim() === ''} onClick={run}>{v.button}</Button>
