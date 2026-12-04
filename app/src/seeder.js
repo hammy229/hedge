@@ -79,7 +79,11 @@ export async function seedStep({
   jira, store, projectKey, route = plain, deadline = Date.now() + DEADLINE_MS, items = seed.issues, owner = randomOwner(),
 }) {
   const key = checkKey(projectKey);
-  const project = await jira(route`/rest/api/2/project/${key}`);
+  // Jira answers 404 both for no such project and for one the admin cannot open.
+  const project = await jira(route`/rest/api/2/project/${key}`).catch((e) => {
+    if (e?.status === 404) throw new Error(`There is no project ${key} that you can open. Create it first, then add the sample issues.`);
+    throw e;
+  });
   const type = pickIssueType(project?.issueTypes);
   if (!project?.id || !type) throw new Error(`Project ${key} has no issue type Hedge can create.`);
   let state = (await store.get(stateKey(key))) ?? null;

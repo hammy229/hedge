@@ -180,3 +180,15 @@ test('seeding counts as running only while a lease is held', async () => {
   assert.equal(await seedingNow(store, 'DEMO', 1000), false);
   assert.equal(await seedingNow({ get: async () => { throw new Error('down'); } }, 'DEMO'), false);
 });
+
+test('a project that does not exist or cannot be opened is named in plain words', async () => {
+  const store = memory();
+  const jira = async () => {
+    const e = new Error('Jira returned 404: {"errorMessages":["No project could be found with key \'NOPE\'."],"errors":{}}');
+    e.status = 404;
+    throw e;
+  };
+  await assert.rejects(seedStep({ jira, store, projectKey: 'nope', items: [] }), {
+    message: 'There is no project NOPE that you can open. Create it first, then add the sample issues.',
+  });
+});
