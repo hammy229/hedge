@@ -121,7 +121,8 @@ tickets where a calibrated statistical test shows the error rate among its actio
    writes the duplicate link as the person who picks one. A dashboard gadget lists a project's
    oldest waiting tickets and says whether Hedge is clearing or asking right now.
 8. Every verdict is tested against the budget. When the evidence is strong enough, Hedge
-   pauses that action everywhere until an admin resumes it.
+   pauses that action everywhere until an admin resumes it. An admin can limit the verdicts
+   that count toward a pause to project admins ([ADR 13](docs/adr/0013-let-admins-limit-who-can-pause.md)).
 
 | Choice | Why |
 |---|---|

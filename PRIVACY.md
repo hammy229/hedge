@@ -5,7 +5,7 @@ server of its own, no analytics, and no external network access.
 
 ## What it reads
 
-The summary, description, creation date, project, labels and links of Jira issues. The panel,
+The summary, description, creation date, project, labels and links of Jira issues, and, when someone gives a verdict, whether Jira says they administer that issue's project. The panel,
 the queue page and agents read as the person using them. The new-issue trigger, if an admin
 turns it on, reads as the app, and only the new issue's own project and the list of project keys. Issue text is compared in memory and not stored.
 
@@ -13,11 +13,11 @@ turns it on, reads as the app, and only the new issue's own project and the list
 
 | Data | Kept |
 |---|---|
-| Error budgets, the project list, the acting switch, pauses, sample-data progress | while installed |
+| Error budgets, the project list, the acting switch, who can pause Hedge, pauses, sample-data progress | while installed |
 | Decision log entries: issue key, call, reason, scores, threshold, budget, source, whether it was carried out and why not | 30 days |
 | The latest call shown on an issue | 180 days |
 | What the trigger did to an issue | while installed |
-| Verdicts and answers people give: issue key, the choice and the time. A verdict also has a mark for the person, described below | while installed |
+| Verdicts and answers people give: issue key, the choice and the time. A verdict also has a mark for the person, described below, and whether Jira said they administer the issue's project | while installed |
 
 No account ids, names or email addresses are stored. So that one person's verdict does not
 replace another's, a verdict holds a hash of the issue key and the person's account id, keyed

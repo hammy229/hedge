@@ -93,7 +93,9 @@ issues).
 7. On a ticket labeled `hedge-cleared`, choose **Wrong**. Its label becomes `hedge-ask`.
 8. Do that on a second cleared ticket, with no right verdicts in between. Two wrong calls out
    of two are too many for a 3% budget, so Hedge pauses: every ticket now gets **Needs a
-   person**, and the admin page shows a banner with **Resume**.
+   person**, and the admin page shows a banner with **Resume**. Under **What people said**,
+   **Whose Wrong verdicts can pause Hedge** can be set to project admins only, so one reader
+   cannot pause it alone. Leave it on anyone for this walk-through.
 9. Mark a few calls right or wrong in the panel; **What people said** on the admin
    page compares the share marked wrong with the budget, and says when there are too few
    reviews to tell.
