@@ -22,7 +22,7 @@ Jira issues, says the error stays inside the budget the admin picked on a dial (
 - **Error-budget dial:** an admin page where every budget is certified at once, with a preview of how each would treat the site's own recent tickets.
 - **Acting on new issues (opt-in):** labels each new issue `hedge-cleared` or `hedge-ask`. It never writes duplicate links on its own, because it reads Jira as the app and could see issues the reporter can't.
 - **Hedge queue:** a project page and a dashboard gadget for the tickets waiting on a person, with one-click Compare and Duplicate of, written as the person.
-- **It stops itself:** right or wrong verdicts feed a test that stays valid after every check. When they show Hedge is over budget, it pauses until an admin resumes it.
+- **It stops itself:** right or wrong verdicts feed a test that stays valid after every check. When they show Hedge is over budget, it pauses until an admin resumes it. An admin can count only project admins' verdicts, so one reader can't pause it alone.
 - **Rovo agent and MCP tools:** `triage-issue`, `list-queue` and `explain-policy` return the same calls as the panel.
 - **Sample data:** an empty site can seed 150 real public Jira issues in two minutes, with the misses visible.
 
@@ -65,3 +65,18 @@ ticket, or must it ask?), `list-queue` and `explain-policy`. Any MCP agent, like
 Desktop, gets the same certified call as the panel, read as the calling user so it never
 sees more than they can, and every call shows up in the admin log with source `mcp`. The
 idea is that Hedge is the permission check other agents call before they act.
+
+## Before submitting
+
+Steps only the account owner can do, in order:
+
+1. `forge login`, then from `app/`: `forge deploy -e development` and `forge deploy -e production`
+   (production has new scopes since 2.0.0, so existing installs need `forge install --upgrade`).
+2. Walk TESTING.md on the development site, including 5.7 to 5.9 and the gadget in step 6.
+3. Install from the shared link on a second, empty site and run sample data there. This is
+   the judges' path.
+4. Rebuild and redeploy the demo page: `cd app && npm run preview:build && cd preview/dist && npx vercel deploy --prod --yes --project hedge`.
+5. Record the video from VIDEO.md, upload it to YouTube as public, and paste the link here.
+6. Read this text once in your own words, then paste it into Devpost with the install link,
+   TESTING.md as the judge instructions, the category and the MCP bonus.
+7. After judging, revoke the Forge API token used for the CLI.

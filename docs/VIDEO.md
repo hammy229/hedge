@@ -24,5 +24,6 @@ with browser zoom at 110% so UI Kit text reads on a phone.
 ## Before recording
 
 - Reset the pause and clear old verdicts on the site, so the dial and "What people said" start clean.
+- Leave **Whose Wrong verdicts can pause Hedge** on anyone, so two Wrong clicks pause it on camera.
 - Check the demo page shows the current build (the Dec 3 hand-to-person wording).
 - No music, or a track with a license that allows YouTube use.
