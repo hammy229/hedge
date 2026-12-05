@@ -11,6 +11,7 @@ await rm(out, { recursive: true, force: true });
 await mkdir(`${out}data`, { recursive: true });
 await mkdir(`${out}src`, { recursive: true });
 for (const f of ['index.html', 'app.js', 'style.css']) await cp(at(`./${f}`), `${out}${f}`);
+await cp(at('./demo/'), `${out}demo/`, { recursive: true });
 for (const f of ['view.js', 'act.js', 'evidence.js', 'baseline.js']) await cp(at(`../src/${f}`), `${out}src/${f}`);
 
 const index = budgetIndex();

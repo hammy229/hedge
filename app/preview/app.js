@@ -289,6 +289,19 @@ for (const a of links) {
   if (section) observer.observe(section);
 }
 
+/* ---------- demo reel: a clip plays only while on screen, never by itself for reduced motion ---------- */
+const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reel = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (e.isIntersecting) e.target.play().catch(() => {});
+    else e.target.pause();
+  }
+}, { threshold: 0.4 });
+for (const v of document.querySelectorAll('.reel video')) {
+  if (still) v.controls = true;
+  else reel.observe(v);
+}
+
 renderResults();
 renderBreaker();
 load(null).catch((e) => {

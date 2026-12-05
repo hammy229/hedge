@@ -18,6 +18,10 @@ const FILES = {
   '/src/evidence.js': [here('../src/evidence.js'), 'text/javascript; charset=utf-8'],
   '/src/act.js': [here('../src/act.js'), 'text/javascript; charset=utf-8'],
   '/src/baseline.js': [here('../src/baseline.js'), 'text/javascript; charset=utf-8'],
+  ...Object.fromEntries(['grid', 'panel', 'dial', 'stops'].flatMap((n) => [
+    [`/demo/${n}.mp4`, [here(`./demo/${n}.mp4`), 'video/mp4']],
+    [`/demo/${n}.jpg`, [here(`./demo/${n}.jpg`), 'image/jpeg']],
+  ])),
 };
 
 function send(res, status, body, type = 'application/json; charset=utf-8') {

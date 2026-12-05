@@ -30,6 +30,7 @@
     </a>
     <nav class="topnav" aria-label="Sections">
       <a href="#live">Live</a>
+      <a href="#demo">Demo</a>
       <a href="#try">Try it</a>
       <a href="#budget">Budget</a>
       <a href="#stops">Stops</a>
@@ -63,6 +64,51 @@
         Each square above is one of 150 real public Jira issues, filed in order and run through the same gate the
         Jira app ships. Change the budget and watch which ones Hedge is allowed to touch. Red squares are its mistakes.
       </p>
+    </section>
+
+    <section class="band" id="demo">
+      <div class="band-wide">
+        <p class="tag">Demo</p>
+        <h2>See it run first.</h2>
+        <p class="band-lead">
+          Each clip is this page, recorded in headless Chrome at normal speed, with nothing changed. Every part of it
+          is live further down, so you can do the same yourself.
+        </p>
+      </div>
+      <div class="reel">
+        <figure>
+          <div class="reel-frame"><video src="/demo/grid.mp4" poster="/demo/grid.jpg" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
+          <figcaption>
+            <h3>150 issues, one budget switch</h3>
+            <p>Point at a square to read the issue. Each budget recolors the grid: blue cleared, ochre sent to a person, red the duplicates Hedge cleared by mistake.</p>
+            <a class="arrow" href="#live">Try it on this page</a>
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="reel-frame"><video src="/demo/panel.mp4" poster="/demo/panel.jpg" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
+          <figcaption>
+            <h3>The panel, word for word</h3>
+            <p>Opening tickets in the sample project. Each shows the call, the budget it was certified under, why, and the closest earlier issues, next to the answer the dataset knows.</p>
+            <a class="arrow" href="#try">Try it on this page</a>
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="reel-frame"><video src="/demo/dial.mp4" poster="/demo/dial.jpg" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
+          <figcaption>
+            <h3>Moving the error budget</h3>
+            <p>The whole sample replayed at 2% to 5%. A tighter budget clears fewer tickets and lets fewer duplicates through, and every row is certified at once.</p>
+            <a class="arrow" href="#budget">Try it on this page</a>
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="reel-frame"><video src="/demo/stops.mp4" poster="/demo/stops.jpg" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
+          <figcaption>
+            <h3>It pauses itself</h3>
+            <p>Two Wrong verdicts out of three pause Hedge at a 3% budget. Then 200 simulated calls at 15% wrong trip the pause, and 200 at 3% do not.</p>
+            <a class="arrow" href="#stops">Try it on this page</a>
+          </figcaption>
+        </figure>
+      </div>
     </section>
 
     <section class="band split" id="try">
