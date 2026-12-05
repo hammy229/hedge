@@ -6,13 +6,15 @@
 // rate covers the first crossing, not a race between crossings. Resuming starts the
 // evidence over: only calls Hedge makes after the resume count.
 //
-// Anyone who can open an issue's panel can give verdicts, so anyone can help pause Hedge.
-// That is the safe direction; only the admin page can resume. If the pause state cannot be
-// read, both actions count as paused.
+// Anyone who can open an issue's panel can give verdicts, so by default anyone can help
+// pause Hedge. That is the safe direction; only the admin page can resume. The admin page
+// can limit the verdicts that count to those of project admins (settings.js), so one reader
+// cannot latch the pause alone. If the pause state cannot be read, both actions count as
+// paused.
 
 import { evidence } from './evidence.js';
 import { feedbackWith, perIssue } from './feedback.js';
-import { ACTIONS } from './settings.js';
+import { ACTIONS, readPauseFrom } from './settings.js';
 
 const key = (action) => `pause:${action}`;
 const UNREADABLE = Object.freeze({ paused: true, unreadable: true });
@@ -40,7 +42,8 @@ const calls = (action, n) => `${n} ${action} call${n === 1 ? '' : 's'}`;
 export function pauseReason(action, pause) {
   if (pause?.unreadable) return 'Hedge could not read whether it is paused.';
   const budget = Number.isFinite(pause?.budget) ? `its ${pct(pause.budget)} error budget` : 'its error budget';
-  return `Hedge paused itself: people marked ${pause?.wrong} of the ${calls(action, pause?.reviewed)} they reviewed wrong, too many for ${budget}.`;
+  const who = pause?.from === 'admins' ? 'project admins' : 'people';
+  return `Hedge paused itself: ${who} marked ${pause?.wrong} of the ${calls(action, pause?.reviewed)} they reviewed wrong, too many for ${budget}.`;
 }
 
 // Close the gate of every paused action.
@@ -55,9 +58,11 @@ export function withPauses(policies, pauses) {
 }
 
 // The verdicts that count for one action: calls the trigger carried out since the last
-// resume. Calls logged before verdicts kept their time and budget are left out.
-export function counted(feedback, action, since) {
-  return perIssue(feedback)
+// resume. Calls logged before verdicts kept their time and budget are left out. With from
+// 'admins', only admins' verdicts are read, before one verdict per issue is picked.
+export function counted(feedback, action, since, from = 'anyone') {
+  const list = Array.isArray(feedback) ? feedback : [];
+  return perIssue(from === 'admins' ? list.filter((f) => f?.admin === true) : list)
     .filter((f) => f?.decision === action && f.applied === true && typeof f.decidedAt === 'string')
     .filter((f) => typeof since !== 'string' || f.decidedAt > since)
     .map((f) => ({ wrong: f.verdict === 'wrong', budget: f.budget }));
@@ -69,13 +74,15 @@ export async function checkEvidence(store, feedback, action, at = new Date().toI
   if (!ACTIONS.includes(action)) return { paused: false };
   const saved = await store.get(key(action));
   if (saved?.paused === true) return { ...saved, already: true };
-  const verdicts = counted(feedback, action, saved?.since);
+  const from = await readPauseFrom(store);
+  const verdicts = counted(feedback, action, saved?.since, from);
   const e = evidence(verdicts);
   if (!e.over) return { paused: false };
   const budgets = verdicts.map((v) => v.budget).filter(Number.isFinite);
   const pause = { paused: true, at, reviewed: e.reviewed, wrong: e.wrong };
   // Named only when every call was made under the same budget.
   if (new Set(budgets).size === 1) pause.budget = budgets[0];
+  if (from === 'admins') pause.from = from;
   await store.set(key(action), pause);
   return pause;
 }

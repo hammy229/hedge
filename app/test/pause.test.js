@@ -115,3 +115,20 @@ test('the admin page learns when the check cannot run, since the trigger then st
   const fine = await pausesForAdmin({ ...memory(), list: async () => [] });
   assert.equal('checkFailed' in fine, false);
 });
+
+test('with admins only, verdicts from other people are kept but cannot pause Hedge', async () => {
+  const store = memory();
+  store.m.set('pause:from', 'admins');
+  const readers = [call('wrong'), call('wrong'), call('wrong')];
+  assert.equal((await checkEvidence(store, readers, 'clear')).paused, false);
+  const p = await checkEvidence(store, [...readers, call('wrong', { admin: true }), call('wrong', { admin: true })], 'clear', 't');
+  assert.deepEqual(p, { paused: true, at: 't', reviewed: 2, wrong: 2, budget: 0.03, from: 'admins' });
+  assert.match(pauseReason('clear', p), /^Hedge paused itself: project admins marked 2 of the 2 clear calls/);
+});
+
+test("with admins only, a reader's Wrong does not hide behind an admin's Right on the same issue", () => {
+  const right = call('right', { admin: true });
+  const wrong = { ...right, verdict: 'wrong', admin: false };
+  assert.deepEqual(counted([right, wrong], 'clear', undefined, 'admins'), [{ wrong: false, budget: 0.03 }]);
+  assert.deepEqual(counted([right, wrong], 'clear'), [{ wrong: true, budget: 0.03 }]);
+});
