@@ -283,7 +283,8 @@ function Admin() {
   const [answers, setAnswers] = useState(null);
   const [pauses, setPauses] = useState(null);
   const [verdicts, setVerdicts] = useState(null);
-  const [pauseFrom, setPauseFrom] = useState('anyone');
+  // null until read, so the radio never shows a setting that was not loaded.
+  const [pauseFrom, setPauseFrom] = useState(null);
   const [preview, setPreview] = useState(null);
   const [loadError, setLoadError] = useState(null);
   // Which control is saving, and the last saved or failed change: { where, ok, text }.
@@ -309,7 +310,7 @@ function Admin() {
     const forget = () => invoke('forget').then((r) => (r?.left > 0 && r.changed > 0 ? forget() : null), () => null);
     forget();
     invoke('whatIf').then(setPreview, () => setPreview(null));
-    invoke('pauseFrom').then(setPauseFrom, () => setPauseFrom('anyone'));
+    invoke('pauseFrom').then(setPauseFrom, (e) => setStatus({ where: 'pauseFrom', ok: false, text: `Who can pause Hedge could not be read: ${message(e)}` }));
     load();
   }, []);
 
@@ -437,8 +438,8 @@ function Admin() {
         <RadioGroup
           name="pause-from"
           options={PAUSE_FROM_CHOICES}
-          value={pauseFrom}
-          isDisabled={saving === 'pauseFrom'}
+          value={pauseFrom ?? undefined}
+          isDisabled={pauseFrom === null || saving === 'pauseFrom'}
           onChange={(e) => savePauseFrom(e.target.value)}
         />
         <Status status={at('pauseFrom')} />
