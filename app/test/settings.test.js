@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activePolicies, actsIn, readActProjects, readAutoAct, readBudgets, saveActProjects, saveAutoAct, saveBudget } from '../src/settings.js';
+import { activePolicies, actsIn, readActProjects, readAutoAct, readBudgets, readPauseFrom, saveActProjects, saveAutoAct, saveBudget, savePauseFrom } from '../src/settings.js';
 import policies from '../src/policy.js';
 
 const memory = () => {
@@ -100,4 +100,17 @@ test('a project list that cannot be read or makes no sense stops acting, not wid
   const broken = { get: async () => { throw new Error('storage down'); } };
   assert.equal(await readActProjects(broken), null);
   assert.equal(actsIn(null, 'DEMO'), false);
+});
+
+test('who can pause Hedge reads as anyone unless admins only is saved', async () => {
+  const m = new Map();
+  const store = { get: async (k) => m.get(k), set: async (k, v) => void m.set(k, v) };
+  assert.equal(await readPauseFrom(store), 'anyone');
+  assert.equal(await savePauseFrom(store, 'admins'), 'admins');
+  assert.equal(await readPauseFrom(store), 'admins');
+  for (const bad of ['everyone', '', null, true]) await assert.rejects(savePauseFrom(store, bad), /anyone or admins/);
+  // Anything unreadable widens who can pause, never narrows it: pausing is the safe direction.
+  m.set('pause:from', 'ADMINS');
+  assert.equal(await readPauseFrom(store), 'anyone');
+  assert.equal(await readPauseFrom({ get: async () => { throw new Error('down'); } }), 'anyone');
 });

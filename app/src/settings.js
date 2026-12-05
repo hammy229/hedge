@@ -94,3 +94,26 @@ export function actsIn(projects, projectKey) {
   if (projects.length === 0) return true;
   return typeof projectKey === 'string' && projects.includes(projectKey);
 }
+
+// Whose verdicts can pause Hedge (pause.js). 'anyone' who can open an issue's panel, or
+// only 'admins' of the issue's project. Anyone is the default, so a team of one can test
+// the pause; admins only stops a single reader from latching it with a dozen Wrong clicks.
+// Everyone's verdicts are still saved and shown on the admin page either way.
+const PAUSE_FROM_KEY = 'pause:from';
+export const PAUSE_FROM = Object.freeze(['anyone', 'admins']);
+
+// Anything but exactly 'admins' reads as anyone: an error may let more verdicts count,
+// which can only pause Hedge sooner, never keep it acting.
+export async function readPauseFrom(store) {
+  try {
+    return (await store.get(PAUSE_FROM_KEY)) === 'admins' ? 'admins' : 'anyone';
+  } catch {
+    return 'anyone';
+  }
+}
+
+export async function savePauseFrom(store, from) {
+  if (!PAUSE_FROM.includes(from)) throw new Error('Who can pause Hedge must be anyone or admins.');
+  await store.set(PAUSE_FROM_KEY, from);
+  return from;
+}
