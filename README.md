@@ -5,6 +5,8 @@
 [![CI](https://github.com/hammy229/hedge/actions/workflows/ci.yml/badge.svg)](https://github.com/hammy229/hedge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+**Live demo: [hedge-delta.vercel.app](https://hedge-delta.vercel.app/#demo)**, with a reel of the demo page running.
+
 **Links:** [Live demo](https://hedge-delta.vercel.app) · [Plan](docs/PLAN.md) · [Results](docs/results.md) · [Data](docs/data.md) · [Design decisions](docs/adr/) · [arhamdoshi.dev](https://arhamdoshi.dev) · [linkedin.com/in/arhamdoshi](https://linkedin.com/in/arhamdoshi)
 
 > Status: in progress for Atlassian Codegeist 2026 (due Dec 22, 2026). The certified 3% clear
