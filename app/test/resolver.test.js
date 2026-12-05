@@ -152,3 +152,10 @@ test('the budgets and the acting switch are read only from the admin page', asyn
   }
   assert.equal(await handlers.autoAct({ context: { moduleKey: ADMIN_MODULE } }), false);
 });
+
+test('only the admin page may read or change whose verdicts can pause Hedge', async () => {
+  for (const context of [{ moduleKey: 'hedge-panel' }, {}, undefined]) {
+    await assert.rejects(handlers.pauseFrom({ context }), /admin page/);
+    await assert.rejects(handlers.setPauseFrom({ payload: { from: 'admins' }, context }), /admin page/);
+  }
+});

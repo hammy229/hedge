@@ -343,6 +343,18 @@ export function budgetSaved(action, budgets, setting) {
 }
 
 // The confirmation after acting on new issues is switched.
+// Whose verdicts can pause Hedge, on the admin page (settings.js).
+export const PAUSE_FROM_CHOICES = Object.freeze([
+  { value: 'anyone', label: 'Anyone who can open the issue (good for trying Hedge alone)' },
+  { value: 'admins', label: 'Only admins of the issue\'s project' },
+]);
+
+export function pauseFromSaved(from) {
+  return from === 'admins'
+    ? "Saved. Only project admins' Wrong verdicts can pause Hedge now. Everyone's verdicts are still kept and counted above."
+    : 'Saved. Anyone who can open an issue can help pause Hedge with a Wrong verdict.';
+}
+
 export function autoActSaved(on) {
   return on === true
     ? 'Saved. Hedge now acts on each new issue as it is filed.'

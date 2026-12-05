@@ -2,8 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   AUTO_ACT_TEXT, FEW_REVIEWS, TONE, actProjectsSaved, autoActSaved, budgetSaved, dialView, logRows, panelFailure, panelView, summaryView, verdictStatus, verdictView,
-  ASK_QUEUE_HREF, answerChoices, answerStatus, answersText, pauseViews, queueView, resumed, setupView,
-} from '../src/view.js';
+  ASK_QUEUE_HREF, answerChoices, answerStatus, answersText, pauseViews, queueView, resumed, setupView, PAUSE_FROM_CHOICES, pauseFromSaved } from '../src/view.js';
 
 test('a cleared ticket shows its budget and what was searched', () => {
   const v = panelView({
@@ -340,4 +339,10 @@ test('refusals a retry cannot change are not followed by Try again', () => {
   }
   assert.match(verdictStatus('failed', true, 'Jira returned 503').error, /Try again\.$/);
   assert.match(answerStatus('failed', null).error, /Try again\.$/);
+});
+
+test('the pause setting names both choices and confirms the one saved', () => {
+  assert.deepEqual(PAUSE_FROM_CHOICES.map((c) => c.value), ['anyone', 'admins']);
+  assert.match(pauseFromSaved('admins'), /Only project admins' Wrong verdicts/);
+  assert.match(pauseFromSaved('anyone'), /Anyone who can open an issue/);
 });

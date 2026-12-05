@@ -8,7 +8,7 @@ import baseline from '../baseline.js';
 import { runSeed } from '../seedloop.js';
 import {
   TONE, ACTION_TEXT, ACT_PROJECTS_HINT, ASK_QUEUE_HREF, ASK_QUEUE_JQL, AUTO_ACT_TEXT, actProjectsSaved, answersText, pauseViews, resumed, CHART_NOTE, LOG_HEAD, autoActSaved, budgetSaved, dialView, logRows, seedView,
-  baselineView, setupView, summaryView, verdictView, whatIfView,
+  PAUSE_FROM_CHOICES, pauseFromSaved, baselineView, setupView, summaryView, verdictView, whatIfView,
 } from '../view.js';
 
 const card = xcss({
@@ -283,6 +283,7 @@ function Admin() {
   const [answers, setAnswers] = useState(null);
   const [pauses, setPauses] = useState(null);
   const [verdicts, setVerdicts] = useState(null);
+  const [pauseFrom, setPauseFrom] = useState('anyone');
   const [preview, setPreview] = useState(null);
   const [loadError, setLoadError] = useState(null);
   // Which control is saving, and the last saved or failed change: { where, ok, text }.
@@ -308,6 +309,7 @@ function Admin() {
     const forget = () => invoke('forget').then((r) => (r?.left > 0 && r.changed > 0 ? forget() : null), () => null);
     forget();
     invoke('whatIf').then(setPreview, () => setPreview(null));
+    invoke('pauseFrom').then(setPauseFrom, () => setPauseFrom('anyone'));
     load();
   }, []);
 
@@ -349,6 +351,21 @@ function Admin() {
           setStatus({ where: 'autoAct', ok: true, text: actProjectsSaved(saved) });
         },
         (e) => setStatus({ where: 'autoAct', ok: false, text: message(e) }),
+      )
+      .finally(() => setSaving(null));
+  };
+
+  const savePauseFrom = (from) => {
+    setStatus(null);
+    setSaving('pauseFrom');
+    invoke('setPauseFrom', { from })
+      .then(
+        (saved) => {
+          setPauseFrom(saved);
+          setStatus({ where: 'pauseFrom', ok: true, text: pauseFromSaved(saved) });
+          return load();
+        },
+        (e) => setStatus({ where: 'pauseFrom', ok: false, text: message(e) }),
       )
       .finally(() => setSaving(null));
   };
@@ -416,6 +433,15 @@ function Admin() {
           <Text>{verdict.text}</Text>
         )}
         <Text>{answersText(answers)}</Text>
+        <Text weight="semibold">Whose Wrong verdicts can pause Hedge</Text>
+        <RadioGroup
+          name="pause-from"
+          options={PAUSE_FROM_CHOICES}
+          value={pauseFrom}
+          isDisabled={saving === 'pauseFrom'}
+          onChange={(e) => savePauseFrom(e.target.value)}
+        />
+        <Status status={at('pauseFrom')} />
       </Section>
       <Decisions log={log} />
       <SampleData minWindow={settings.clear.minWindow ?? 30} />

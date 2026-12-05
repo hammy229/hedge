@@ -11,7 +11,7 @@ import { readLog } from './log.js';
 import { checkAfterVerdict, pausesForAdmin, readPauses, resume } from './pause.js';
 import { inProject } from './queue.js';
 import policies from './policy.js';
-import { ACTIONS, readActProjects, readAutoAct, readBudgets, saveActProjects, saveAutoAct, saveBudget } from './settings.js';
+import { ACTIONS, readActProjects, readAutoAct, readBudgets, readPauseFrom, saveActProjects, saveAutoAct, saveBudget, savePauseFrom } from './settings.js';
 import { whatIf } from './whatif.js';
 
 export const ADMIN_MODULE = 'hedge-admin';
@@ -107,6 +107,15 @@ export const handlers = {
   resume: async ({ payload, context } = {}) => {
     adminOnly(context, 'Hedge can only be resumed from the admin page.');
     return resume(store, payload?.action);
+  },
+  pauseFrom: async ({ context } = {}) => {
+    adminOnly(context, 'Who can pause Hedge can only be read from the admin page.');
+    return readPauseFrom(store);
+  },
+  // Narrowing who can pause Hedge keeps it acting longer, so only the admin page may.
+  setPauseFrom: async ({ payload, context } = {}) => {
+    adminOnly(context, 'Who can pause Hedge can only be changed from the admin page.');
+    return savePauseFrom(store, payload?.from);
   },
   queue: ({ context } = {}) => {
     adminOnly(context, 'The queue can only be counted from the admin page.');
