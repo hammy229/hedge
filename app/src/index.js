@@ -2,6 +2,7 @@ import api, { route } from '@forge/api';
 import { WhereConditions, kvs } from '@forge/kvs';
 import { LABELS, applyDecision, leaveQueue, requeue } from './act.js';
 import { findCopy, guardCopies } from './copies.js';
+import { adminFrom } from './feedback.js';
 import { onCreated } from './created.js';
 import { describePolicy } from './gate.js';
 import { seedStatus, seedStep, seedingNow } from './seeder.js';
@@ -226,6 +227,19 @@ export async function readProjectAsUser(projectKey) {
   if (!res.ok) return { ok: false, status: res.status };
   const body = await res.json();
   return { ok: true, status: res.status, name: body?.name };
+}
+
+// Whether the calling user administers the project of issueKey, or the site, as Jira says.
+// A failed or slow check reads as no: it only decides whose verdicts may pause Hedge when
+// the admin page limits that to admins, and the verdict itself is saved either way.
+export async function administersAsUser(issueKey) {
+  const projectKey = typeof issueKey === 'string' ? issueKey.slice(0, issueKey.lastIndexOf('-')) : '';
+  if (projectKey === '') return false;
+  try {
+    return adminFrom(await jira(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=ADMINISTER_PROJECTS,ADMINISTER`, undefined, 'user', { ms: TRIAGE_RETRY_MS }));
+  } catch {
+    return false;
+  }
 }
 
 // How many tickets wait for a person, as the admin sees them. null when Jira did not say.

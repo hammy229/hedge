@@ -50,12 +50,22 @@ export async function readFeedback(store) {
   }
 }
 
+// Jira's /mypermissions answer for ADMINISTER_PROJECTS and ADMINISTER. Anything but an
+// explicit true is not an admin.
+export function adminFrom(body) {
+  const p = body?.permissions;
+  return p?.ADMINISTER_PROJECTS?.havePermission === true || p?.ADMINISTER?.havePermission === true;
+}
+
 const DID = { clear: 'cleared it', link: 'marked it a likely duplicate', ask: 'asked a person about it' };
 
 // shown is the call the panel showed. The panel triages afresh, so after a pause or a new
 // budget it can differ from what the trigger did when the issue was filed. A verdict is
 // then refused rather than counted against a call the person did not see.
-export async function saveFeedback(store, { issueKey, verdict, shown = null, accountId = null, at = new Date().toISOString() }) {
+// admin is whether the person administers the issue's project (or the site), from Jira's
+// own answer at the time of the verdict. It decides nothing here; pause.js reads it when the
+// admin page says only admins' verdicts may pause Hedge.
+export async function saveFeedback(store, { issueKey, verdict, shown = null, accountId = null, admin = false, at = new Date().toISOString() }) {
   if (!VERDICTS.includes(verdict)) throw new Error('A verdict must be right or wrong.');
   const decided = await readDecision(store, issueKey);
   if (!decided) throw new Error(`Hedge has no decision on ${issueKey} to review.`);
@@ -72,6 +82,7 @@ export async function saveFeedback(store, { issueKey, verdict, shown = null, acc
     decidedAt: typeof decided.at === 'string' ? decided.at : null,
     verdict,
     person: await personMark(store, issueKey, accountId),
+    admin: admin === true,
     at,
   };
   await store.set(feedbackKey(entry), entry);

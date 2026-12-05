@@ -6,7 +6,7 @@ import { feedbackSummary, readFeedback, saveFeedback } from './feedback.js';
 import { forgetAccounts } from './forget.js';
 import { checkGadgetProject, gadgetConfig, gadgetState } from './gadget.js';
 import { describePolicy } from './gate.js';
-import { leaveQueueAsUser, linkAsUser, openPolicies, projectQueue, queueCount, readProjectAsUser, requeueAsUser, runTriage, seedProgress, seedProject, store } from './index.js';
+import { administersAsUser, leaveQueueAsUser, linkAsUser, openPolicies, projectQueue, queueCount, readProjectAsUser, requeueAsUser, runTriage, seedProgress, seedProject, store } from './index.js';
 import { readLog } from './log.js';
 import { checkAfterVerdict, pausesForAdmin, readPauses, resume } from './pause.js';
 import { inProject } from './queue.js';
@@ -30,7 +30,8 @@ export const handlers = {
   feedback: async ({ payload, context } = {}) => {
     const issueKey = context?.extension?.issue?.key;
     if (typeof issueKey !== 'string' || issueKey === '') throw new Error('Verdicts can only be given from an issue.');
-    const saved = await saveFeedback(store, { issueKey, verdict: payload?.verdict, shown: typeof payload?.shown === 'string' ? payload.shown : null, accountId: context?.accountId });
+    const admin = await administersAsUser(issueKey);
+    const saved = await saveFeedback(store, { issueKey, verdict: payload?.verdict, shown: typeof payload?.shown === 'string' ? payload.shown : null, accountId: context?.accountId, admin });
     // An answered ticket stays out of the queue, whatever anyone thinks of the old call.
     const requeued = (await readAnswer(store, issueKey)) ? null : await requeueAsUser(saved);
     const pause = await checkAfterVerdict(store, saved);

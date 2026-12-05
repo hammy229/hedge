@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { feedbackSummary, feedbackWith, readFeedback, saveFeedback } from '../src/feedback.js';
+import { adminFrom, feedbackSummary, feedbackWith, readFeedback, saveFeedback } from '../src/feedback.js';
 import { record } from '../src/log.js';
 
 const memory = () => {
@@ -26,7 +26,7 @@ test('a verdict is stored against the decision Hedge logged, with a mark for who
   const store = memory();
   await logged(store, 'DEMO-50', 'clear', 'trigger', true);
   const saved = await saveFeedback(store, { issueKey: 'DEMO-50', verdict: 'wrong', accountId: 'u1', at: 't1' });
-  assert.deepEqual(saved, { issueKey: 'DEMO-50', decision: 'clear', via: 'trigger', applied: true, budget: null, decidedAt: '2026-11-21T00:00:00.000Z', verdict: 'wrong', person: saved.person, at: 't1' });
+  assert.deepEqual(saved, { issueKey: 'DEMO-50', decision: 'clear', via: 'trigger', applied: true, budget: null, decidedAt: '2026-11-21T00:00:00.000Z', verdict: 'wrong', person: saved.person, admin: false, at: 't1' });
   assert.match(saved.person, /^[0-9a-f]{32}$/);
   assert.deepEqual(await readFeedback(store), [saved]);
 });
@@ -113,4 +113,19 @@ test('a verdict on a call other than the one Hedge carried out is refused, not f
   assert.equal(saved.decision, 'clear');
   // Callers that send no shown call (older panels) keep the old behavior.
   assert.equal((await saveFeedback(store, { issueKey: 'DEMO-60', verdict: 'wrong', accountId: 'u2' })).decision, 'clear');
+});
+
+test('a verdict notes whether its giver administers the project, and only a plain yes counts', async () => {
+  const store = memory();
+  await logged(store, 'DEMO-51', 'clear', 'trigger', true);
+  assert.equal((await saveFeedback(store, { issueKey: 'DEMO-51', verdict: 'wrong', accountId: 'u1', admin: true })).admin, true);
+  assert.equal((await saveFeedback(store, { issueKey: 'DEMO-51', verdict: 'wrong', accountId: 'u2', admin: 'yes' })).admin, false);
+});
+
+test("Jira's permission answer is read as admin only when it says so", () => {
+  const said = (p) => ({ permissions: p });
+  assert.equal(adminFrom(said({ ADMINISTER_PROJECTS: { havePermission: true } })), true);
+  assert.equal(adminFrom(said({ ADMINISTER: { havePermission: true }, ADMINISTER_PROJECTS: { havePermission: false } })), true);
+  assert.equal(adminFrom(said({ ADMINISTER_PROJECTS: { havePermission: false } })), false);
+  for (const odd of [null, {}, said(null), said({ ADMINISTER_PROJECTS: { havePermission: 'true' } })]) assert.equal(adminFrom(odd), false);
 });
