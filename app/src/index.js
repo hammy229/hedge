@@ -230,15 +230,15 @@ export async function readProjectAsUser(projectKey) {
 }
 
 // Whether the calling user administers the project of issueKey, or the site, as Jira says.
-// A failed or slow check reads as no: it only decides whose verdicts may pause Hedge when
-// the admin page limits that to admins, and the verdict itself is saved either way.
+// null when Jira did not answer: the verdict is saved either way and the panel says the
+// check failed, since with admins only it would not count toward a pause.
 export async function administersAsUser(issueKey) {
   const projectKey = typeof issueKey === 'string' ? issueKey.slice(0, issueKey.lastIndexOf('-')) : '';
-  if (projectKey === '') return false;
+  if (projectKey === '') return null;
   try {
     return adminFrom(await jira(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=ADMINISTER_PROJECTS,ADMINISTER`, undefined, 'user', { ms: TRIAGE_RETRY_MS }));
   } catch {
-    return false;
+    return null;
   }
 }
 

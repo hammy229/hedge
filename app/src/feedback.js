@@ -63,8 +63,8 @@ const DID = { clear: 'cleared it', link: 'marked it a likely duplicate', ask: 'a
 // budget it can differ from what the trigger did when the issue was filed. A verdict is
 // then refused rather than counted against a call the person did not see.
 // admin is whether the person administers the issue's project (or the site), from Jira's
-// own answer at the time of the verdict. It decides nothing here; pause.js reads it when the
-// admin page says only admins' verdicts may pause Hedge.
+// own answer at the time of the verdict, or null when Jira did not answer. It decides nothing
+// here; pause.js counts only true when the admin page says only admins' verdicts may pause.
 export async function saveFeedback(store, { issueKey, verdict, shown = null, accountId = null, admin = false, at = new Date().toISOString() }) {
   if (!VERDICTS.includes(verdict)) throw new Error('A verdict must be right or wrong.');
   const decided = await readDecision(store, issueKey);
@@ -82,7 +82,7 @@ export async function saveFeedback(store, { issueKey, verdict, shown = null, acc
     decidedAt: typeof decided.at === 'string' ? decided.at : null,
     verdict,
     person: await personMark(store, issueKey, accountId),
-    admin: admin === true,
+    admin: admin === null ? null : admin === true,
     at,
   };
   await store.set(feedbackKey(entry), entry);

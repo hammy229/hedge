@@ -346,3 +346,8 @@ test('the pause setting names both choices and confirms the one saved', () => {
   assert.match(pauseFromSaved('admins'), /Only project admins' Wrong verdicts/);
   assert.match(pauseFromSaved('anyone'), /Anyone who can open an issue/);
 });
+
+test('a verdict whose admin check failed says it may not count toward a pause', () => {
+  assert.match(verdictStatus('wrong', false, null, { admin: null }).text, /did not say whether you administer this project/);
+  assert.doesNotMatch(verdictStatus('wrong', false, null, { admin: false }).text, /administer/);
+});

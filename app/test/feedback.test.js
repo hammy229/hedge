@@ -120,6 +120,7 @@ test('a verdict notes whether its giver administers the project, and only a plai
   await logged(store, 'DEMO-51', 'clear', 'trigger', true);
   assert.equal((await saveFeedback(store, { issueKey: 'DEMO-51', verdict: 'wrong', accountId: 'u1', admin: true })).admin, true);
   assert.equal((await saveFeedback(store, { issueKey: 'DEMO-51', verdict: 'wrong', accountId: 'u2', admin: 'yes' })).admin, false);
+  assert.equal((await saveFeedback(store, { issueKey: 'DEMO-51', verdict: 'wrong', accountId: 'u3', admin: null })).admin, null);
 });
 
 test("Jira's permission answer is read as admin only when it says so", () => {

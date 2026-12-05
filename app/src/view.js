@@ -164,7 +164,8 @@ export function verdictStatus(state, counts, error, outcome = null) {
     if (outcome?.requeued?.ok === true) moved = ` The ticket is now in the queue for a person (label ${LABELS.ask}).`;
     else if (outcome?.requeued?.ok === false) moved = ` The ticket kept its label: ${sentence(outcome.requeued.error)}`;
     const paused = outcome?.paused === true ? ' Hedge is now paused: it asks about every ticket until an admin resumes it.' : '';
-    return { done: true, text: `Thanks. You marked this call ${state}.${moved}${paused}${extra}` };
+    const unsure = outcome?.admin === null ? ' Jira did not say whether you administer this project, so if only admins can pause Hedge, this verdict does not count toward a pause. Reload and give it again to retry.' : '';
+    return { done: true, text: `Thanks. You marked this call ${state}.${moved}${paused}${unsure}${extra}` };
   }
   if (state === 'failed') return { done: false, error: failure(error) };
   return { done: false, error: null };
