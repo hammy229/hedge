@@ -20,8 +20,9 @@ The admin page gets one setting: whose Wrong verdicts can pause Hedge, **anyone 
 the issue** (the default) or **only admins of the issue's project**.
 
 - Each verdict records whether its giver administers the issue's project or the site, from
-  Jira's own `mypermissions` answer as that person at the time of the verdict. A failed or
-  slow check records no.
+  Jira's own `mypermissions` answer as that person at the time of the verdict. When Jira does
+  not answer, the verdict records unknown, counts only as a non-admin's, and the panel tells
+  the person to give it again.
 - With admins only, the pause test reads only admins' verdicts, and picks one verdict per
   issue after that filter, so a reader's Wrong cannot override an admin's Right or the other
   way round.
@@ -40,3 +41,4 @@ the issue** (the default) or **only admins of the issue's project**.
   rate stays at most 5%, because the test is the same on a smaller set of verdicts.
 - Admin rights are read when the verdict is given. Someone who loses them later keeps the
   verdicts they gave as an admin.
+- Switching to admins only does not lift a pause that is already latched. Only Resume does.
