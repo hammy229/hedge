@@ -4,6 +4,9 @@
 
 [![CI](https://github.com/hammy229/hedge/actions/workflows/ci.yml/badge.svg)](https://github.com/hammy229/hedge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Hackathon: Atlassian Codegeist 2026](https://img.shields.io/badge/hackathon-Atlassian%20Codegeist%202026-orange.svg)](https://codegeist2026.devpost.com/)
+
+> **Hackathon project:** built for [Atlassian Codegeist 2026](https://codegeist2026.devpost.com/), Software Teams category, as a Forge app for Jira.
 
 **Live demo: [hedge-delta.vercel.app](https://hedge-delta.vercel.app/#demo)**, with a reel of the demo page running.
 
