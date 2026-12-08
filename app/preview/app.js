@@ -274,7 +274,7 @@ const ORIGINAL_AGE = [
 
 function renderProblem() {
   document.getElementById('problem-bars').replaceWith(
-    Object.assign(bars('Median age of the original when an issue was filed again, by tracker',
+    Object.assign(bars('Median age of the original when an issue was filed again, in eight of the trackers',
       ORIGINAL_AGE.map(([name, days], i) => ({ name, value: days, label: `${days} days`, on: i === 0 }))), { id: 'problem-bars' }),
   );
 }
