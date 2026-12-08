@@ -298,7 +298,7 @@ function budgetValue(setting) {
 }
 
 // The tiles at the top of the admin page: what is set right now, at a glance.
-export function summaryView(settings, autoAct, log, projects = [], waiting = null) {
+export function summaryView(settings, autoAct, log, projects = [], waiting = null, cleared = null) {
   const count = Array.isArray(log) ? log.length : 0;
   return {
     tiles: [
@@ -306,6 +306,7 @@ export function summaryView(settings, autoAct, log, projects = [], waiting = nul
       { key: 'link', label: 'Duplicate budget', value: budgetValue(settings?.link) },
       { key: 'auto', label: 'Acting on new issues', value: autoAct !== true ? 'Off' : Array.isArray(projects) && projects.length > 0 ? `On in ${projects.join(', ')}` : 'On' },
       { key: 'queue', label: 'Waiting for a person', value: Number.isInteger(waiting) ? String(waiting) : 'Unknown', href: ASK_QUEUE_HREF },
+      { key: 'saved', label: 'Duplicate searches saved, 30 days', value: Number.isInteger(cleared) ? String(cleared) : 'Unknown' },
       { key: 'log', label: 'Recent decisions', value: String(count) },
     ],
   };

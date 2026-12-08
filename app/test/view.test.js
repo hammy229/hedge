@@ -92,7 +92,7 @@ test('the summary shows each budget, the switch and the log size', () => {
     link: { budget: 0.03, options: [{ alpha: 0.03, certified: false, coverage: 0 }] },
   };
   const v = summaryView(settings, true, [{}, {}]);
-  assert.deepEqual(v.tiles.map((t) => t.value), ['3%', 'Always asks', 'On', 'Unknown', '2']);
+  assert.deepEqual(v.tiles.map((t) => t.value), ['3%', 'Always asks', 'On', 'Unknown', 'Unknown', '2']);
   // An empty site is guided by the first-run checklist instead.
   assert.equal('hint' in summaryView(settings, false, []), false);
   assert.equal(summaryView(null, undefined, null).tiles[2].value, 'Off');
@@ -350,4 +350,12 @@ test('the pause setting names both choices and confirms the one saved', () => {
 test('a verdict whose admin check failed says it may not count toward a pause', () => {
   assert.match(verdictStatus('wrong', false, null, { admin: null }).text, /did not say whether you administer this project/);
   assert.doesNotMatch(verdictStatus('wrong', false, null, { admin: false }).text, /administer/);
+});
+
+test('the summary counts the duplicate searches Hedge saved people in 30 days', () => {
+  const tile = (n) => summaryView({}, true, [], [], 0, n).tiles.find((t) => t.key === 'saved');
+  assert.equal(tile(12).value, '12');
+  assert.equal(tile(0).value, '0');
+  assert.equal(tile(undefined).value, 'Unknown');
+  assert.match(tile(12).label, /30 days/);
 });

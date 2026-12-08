@@ -33,7 +33,7 @@ test('a ticket counts once, by its newest call, in any order', () => {
 
 test('entries with no recorded score are left out, and bad input is empty', () => {
   assert.equal(whatIf([{ issueKey: 'P-1', at: '2026-11-01T00:00:00.000Z' }, entry('', 0.9), { ...entry('P-2', 0.9), at: 'x' }, null], policy).tickets, 0);
-  assert.deepEqual(whatIf(null, null), { tickets: 0, rows: [] });
+  assert.deepEqual(whatIf(null, null), { tickets: 0, rows: [], cleared: 0 });
 });
 
 const t = (n) => new Date(Date.UTC(2024, 0, 1, 0, n)).toISOString().replace('Z', '+0000');
@@ -89,4 +89,18 @@ test('a new score on the same call replaces the logged one, and an unfinished co
   assert.equal((await readLog(store))[0].clearScore, 0.8);
   const unknown = await guardCopies({ decision: 'clear', clearScore: 0.99, gates: {} }, async () => ({ copy: null, complete: false }));
   assert.equal('clearScore' in entryFor({ ...unknown, issueKey: 'P-1' }, meta), false);
+});
+
+test('cleared counts each ticket the trigger labelled as new once, and nothing it only showed', () => {
+  const acted = (issueKey, decision, applied, via = 'trigger') => ({ ...entry(issueKey, 0.95), decision, applied, via });
+  const out = whatIf([
+    acted('P-1', 'clear', true),
+    acted('P-1', 'clear', true, 'panel'),
+    acted('P-2', 'clear', false),
+    acted('P-3', 'ask', true),
+    acted('P-4', 'clear', null, 'panel'),
+    acted('P-5', 'clear', true),
+  ], policy);
+  assert.equal(out.cleared, 2);
+  assert.equal(whatIf([], policy).cleared, 0);
 });

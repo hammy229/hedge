@@ -414,7 +414,7 @@ function Admin() {
         </Box>
         <Paused views={pauseViews(pauses)} saving={saving === 'resume'} onResume={resume} />
         <Status status={at('resume')} />
-        <Summary view={summaryView(settings, autoAct, log, actProjects, waiting)} />
+        <Summary view={summaryView(settings, autoAct, log, actProjects, waiting, preview?.cleared)} />
         <Setup view={setupView({ autoAct, log })} />
         {loadError ? (
           <SectionMessage appearance="error">

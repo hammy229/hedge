@@ -5,6 +5,9 @@
 // cannot see: the search for old copies runs only when Hedge acts (copies.js), so a looser
 // budget may act on slightly fewer tickets than shown, and the log knows nothing about which
 // calls were right. It is a preview of how often Hedge would act, not of how often it errs.
+//
+// cleared is the other side: tickets the trigger really labelled as new reports, each one a
+// search for an earlier copy that nobody had to run. The panel and MCP only show calls.
 
 const finite = (x) => typeof x === 'number' && Number.isFinite(x);
 
@@ -24,5 +27,9 @@ export function whatIf(log, policy) {
       return { alpha: b.alpha, acts: open ? scores.filter((s) => finite(s) && s >= b.threshold).length : 0 };
     })
     .sort((a, b) => a.alpha - b.alpha);
-  return { tickets: scores.length, rows };
+  const cleared = new Set();
+  for (const e of Array.isArray(log) ? log : []) {
+    if (e?.issueKey && e.via === 'trigger' && e.applied === true && e.decision === 'clear') cleared.add(e.issueKey);
+  }
+  return { tickets: scores.length, rows, cleared: cleared.size };
 }
