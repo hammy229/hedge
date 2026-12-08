@@ -15,8 +15,12 @@ test('the manifest passes the Forge schema and reference checks', async () => {
     const result = await manifest.validate(false, 'manifest.yml');
     // app.rovo is required by forge lint for rovo:mcp apps from 5 Jan 2027, but no published
     // @forge/manifest schema knows it yet, so that one error is expected until one does.
-    const errors = (result.errors ?? []).filter((e) => e.message !== "app should NOT have additional property 'rovo'");
+    // Delete this filter once the package's schema has app.rovo.
+    const all = result.errors ?? [];
+    if (!result.success) assert.ok(all.length > 0, 'validation failed without saying why');
+    const errors = all.filter((e) => e.message !== "app should NOT have additional property 'rovo'");
     assert.deepEqual(errors, []);
+    assert.ok(all.length - errors.length <= 1);
   } finally {
     process.chdir(cwd);
   }
