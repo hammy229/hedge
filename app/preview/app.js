@@ -265,6 +265,20 @@ function renderResults() {
   );
 }
 
+// Median age in days of the original issue when a later report was linked as its duplicate.
+// From docs/problem.md (python -m hedge.problem); Atlassian's own tracker is highlighted.
+const ORIGINAL_AGE = [
+  ['Jira (Atlassian)', 167], ['MariaDB', 97], ['JFrog', 96], ['Qt', 94],
+  ['Apache', 68], ['MongoDB', 59], ['RedHat', 32], ['Hyperledger', 25],
+];
+
+function renderProblem() {
+  document.getElementById('problem-bars').replaceWith(
+    Object.assign(bars('Median age of the original when an issue was filed again, by tracker',
+      ORIGINAL_AGE.map(([name, days], i) => ({ name, value: days, label: `${days} days`, on: i === 0 }))), { id: 'problem-bars' }),
+  );
+}
+
 function render() {
   renderField();
   renderExplorer();
@@ -302,6 +316,7 @@ for (const v of document.querySelectorAll('.reel video')) {
   else reel.observe(v);
 }
 
+renderProblem();
 renderResults();
 renderBreaker();
 load(null).catch((e) => {

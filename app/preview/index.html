@@ -30,6 +30,7 @@
     </a>
     <nav class="topnav" aria-label="Sections">
       <a href="#live">Live</a>
+      <a href="#problem">Problem</a>
       <a href="#demo">Demo</a>
       <a href="#try">Try it</a>
       <a href="#budget">Budget</a>
@@ -63,6 +64,29 @@
       <p class="hero-honest">
         Each square above is one of 150 real public Jira issues, filed in order and run through the same gate the
         Jira app ships. Change the budget and watch which ones Hedge is allowed to touch. Red squares are its mistakes.
+      </p>
+    </section>
+
+    <section class="band" id="problem">
+      <div class="band-wide">
+        <p class="tag">The problem</p>
+        <h2>The answer is often already in Jira, months back.</h2>
+        <p class="band-lead">
+          Every new ticket raises one question before any real work starts: has someone filed this already? In 16
+          public Jiras the answer was yes for hundreds of thousands of tickets, and the earlier report was usually too
+          old for anyone to remember, so a person had to go and search.
+        </p>
+      </div>
+      <dl class="facts">
+        <div><dt>259,682</dt><dd>of 2.7 million public Jira issues filed again after the original was already there</dd></div>
+        <div><dt>68 days</dt><dd>median age of the original by the time it was filed again</dd></div>
+        <div><dt>23.8%</dt><dd>of those originals were over a year old</dd></div>
+        <div><dt>72,403</dt><dd>filed again even leaving out Mojang's game tracker, 3.2% of every issue</dd></div>
+      </dl>
+      <figure class="hbars" id="problem-bars"><figcaption>Median age of the original when an issue was filed again, by tracker</figcaption></figure>
+      <p class="foot">
+        Counted from direct Duplicate links in the public Jira dataset, so duplicates nobody linked are missing and
+        the real numbers are higher. Method and the full table: <a class="plain" href="https://github.com/hammy229/hedge/blob/main/docs/problem.md" target="_blank" rel="noreferrer">docs/problem.md</a>.
       </p>
     </section>
 
