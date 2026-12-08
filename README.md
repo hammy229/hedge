@@ -10,7 +10,7 @@
 
 **Live demo: [hedge-delta.vercel.app](https://hedge-delta.vercel.app/#demo)**, with a reel of the demo page running.
 
-**Links:** [Live demo](https://hedge-delta.vercel.app) · [Plan](docs/PLAN.md) · [Results](docs/results.md) · [Data](docs/data.md) · [Design decisions](docs/adr/) · [arhamdoshi.dev](https://arhamdoshi.dev) · [linkedin.com/in/arhamdoshi](https://linkedin.com/in/arhamdoshi)
+**Links:** [Live demo](https://hedge-delta.vercel.app) · [The problem](docs/problem.md) · [Plan](docs/PLAN.md) · [Results](docs/results.md) · [Data](docs/data.md) · [Design decisions](docs/adr/) · [arhamdoshi.dev](https://arhamdoshi.dev) · [linkedin.com/in/arhamdoshi](https://linkedin.com/in/arhamdoshi)
 
 > Status: in progress for Atlassian Codegeist 2026 (due Dec 22, 2026). The certified 3% clear
 > policy ships in the app, with an issue panel, an admin error-budget dial, a decision log,
@@ -89,6 +89,12 @@ cd app && npm install && npm run preview   # http://localhost:5173
 ```
 
 ## Why it matters
+
+Across 16 public Jiras, 259,682 of 2.7 million issues were filed again after the original was
+already in the tracker. By then the original was a median 68 days old, and 24% were over a year
+old, so the person triaging cannot remember it and has to search. Leaving out Mojang's game
+tracker it is still 72,403 issues, 3.2%. In Atlassian's own Jira the originals are a median
+167 days old. Measured by `python -m hedge.problem`, details in [docs/problem.md](docs/problem.md).
 
 Teams switch off AI triage after one confident wrong action, like a real bug closed as a
 duplicate, because that one mistake costs more than the time the bot saved. Today's agents
@@ -209,6 +215,7 @@ hedge/
 │   ├── hedge/window.py     BM25 over the project's latest 1,000 earlier issues
 │   ├── hedge/rows.py       temporal splits and sampled tickets to gate rows
 │   ├── hedge/report.py     certify on calibration, check on the test window
+│   ├── hedge/problem.py    how often issues are filed again, and how old the original was
 │   ├── hedge/contract.py   writes fixtures/bm25.json
 │   ├── hedge/bm25.py       BM25 baseline retriever (excludes the query and later issues)
 │   ├── hedge/splits.py     temporal and project-held-out splits, cluster and copy filters
@@ -223,6 +230,7 @@ hedge/
 └── docs/
     ├── PLAN.md             dated plan with status
     ├── data.md             dataset counts and quality notes
+    ├── problem.md          how often issues are filed again, measured
     ├── results.md          real-data results and how to reproduce them
     └── adr/                design decision records
 ```
