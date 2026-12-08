@@ -3,8 +3,8 @@
 A late report is an issue with a Duplicate link to an issue created before it. Someone
 filed it while the answer already sat in the tracker, and someone else had to find that
 answer by hand. For each late report this module measures how old its earliest linked
-issue was by then, whether that issue lived in another project, and how many originals
-were filed again more than once.
+issue was by then, whether that issue lived in another project, and how many issues
+had two or more later issues linked to them as duplicates.
 
 Only direct links are used, never the transitive closure, so catch-all hub issues cannot
 stretch the gaps (see ADR 3). Undated issues and links to issues outside the dump are
@@ -79,7 +79,8 @@ def duplicate_burden(
         for g in ("all", jira) if by_jira else ("all",):
             gaps[g].append((t - t0) / DAY)
             other[g] += meta[first][1] != project
-            originals[g][first] += 1
+            for _, d in earlier:
+                originals[g][d] += 1
 
     out = _summary(issues["all"], gaps["all"], other["all"], originals["all"])
     if by_jira:
@@ -109,6 +110,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args.out.write_text(json.dumps(report, indent=2) + "\n")
     for name in ("all", "without_mojang"):
         s = report[name]
+        if not s["late_reports"]:
+            print(f"{name}: no late reports among {s['issues']:,} issues")
+            continue
         print(
             f"{name}: {s['late_reports']:,} of {s['issues']:,} issues filed again ({s['share']:.1%}); "
             f"original median {s['median_gap_days']:.0f} days old, over a month {s['over_month']:.1%}, "

@@ -67,3 +67,24 @@ def test_by_jira_and_exclusions():
     assert out["by_jira"]["X"]["late_reports"] == 1
     assert out["by_jira"]["Y"]["late_reports"] == 0
     assert duplicate_burden(records, exclude_jiras={"X"})["issues"] == 1
+
+
+def test_an_original_counts_for_every_later_report_linked_to_it():
+    # C's earliest link is Z, but C still re-files A, so A was filed again twice.
+    out = duplicate_burden([
+        rec("Z", 0.0, ["C"]),
+        rec("A", 1 * DAY, ["B", "C"]),
+        rec("B", 2 * DAY, ["A"]),
+        rec("C", 3 * DAY, ["A", "Z"]),
+    ])
+    assert out["originals_refiled_twice"] == 1
+
+
+def test_main_prints_without_late_reports(tmp_path):
+    import gzip, json
+    from hedge.problem import main
+
+    src = tmp_path / "i.jsonl.gz"
+    with gzip.open(src, "wt") as f:
+        f.write(json.dumps(rec("A", 0.0)) + "\n")
+    assert main([str(src), "--out", str(tmp_path / "o.json")]) == 0

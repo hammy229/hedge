@@ -29,7 +29,7 @@ deciding that a ticket is new.
 | Original over a month old | 61.1% | 63.7% |
 | Original over a year old | 23.8% | 23.8% |
 | Original in another project | 5.2% | 4.4% |
-| Originals filed again two or more times | 21,314 | 7,642 |
+| Issues filed again two or more times | 21,864 | 7,992 |
 
 Mojang's bug tracker is a public game tracker where players file the same bug many times, so the second column leaves it out, as [results.md](results.md) does.
 
