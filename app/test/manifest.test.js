@@ -13,10 +13,22 @@ test('the manifest passes the Forge schema and reference checks', async () => {
   process.chdir(dirname(dirname(fileURLToPath(import.meta.url))));
   try {
     const result = await manifest.validate(false, 'manifest.yml');
-    assert.equal(result.success, true, JSON.stringify(result.errors));
+    // app.rovo is required by forge lint for rovo:mcp apps from 5 Jan 2027, but no published
+    // @forge/manifest schema knows it yet, so that one error is expected until one does.
+    const errors = (result.errors ?? []).filter((e) => e.message !== "app should NOT have additional property 'rovo'");
+    assert.deepEqual(errors, []);
   } finally {
     process.chdir(cwd);
   }
+});
+
+// The limits Atlassian's manifest reference sets on app.rovo, which the local schema cannot check.
+test('the Rovo metadata fits the documented limits', () => {
+  const { app } = parse(readFileSync(new URL('../manifest.yml', import.meta.url), 'utf8'));
+  const { tag, description, keywords } = app.rovo;
+  assert.ok(typeof tag === 'string' && tag.length > 0 && tag.length <= 8);
+  assert.ok(typeof description === 'string' && description.length > 0 && description.length <= 100);
+  assert.ok(Array.isArray(keywords) && keywords.length > 0 && keywords.join('').length <= 50);
 });
 
 // The Rovo agent and the MCP server must go through the same two actions, so the agent can

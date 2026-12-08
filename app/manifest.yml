@@ -172,6 +172,13 @@ app:
     memoryMB: 256
     architecture: arm64
   id: ari:cloud:ecosystem::app/cc9d2e28-70ff-497d-858a-f24fa97e2118
+  rovo:
+    tag: hedge
+    description: Jira duplicate triage that acts only inside the error budget an admin sets
+    keywords:
+      - triage
+      - duplicates
+      - error-budget
 permissions:
   scopes:
     - read:jira-work
