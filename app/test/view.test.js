@@ -352,7 +352,7 @@ test('a verdict whose admin check failed says it may not count toward a pause', 
   assert.doesNotMatch(verdictStatus('wrong', false, null, { admin: false }).text, /administer/);
 });
 
-test('the summary counts the duplicate searches Hedge saved people in 30 days', () => {
+test('the summary counts the tickets Hedge cleared from duplicate review in 30 days', () => {
   const tile = (n) => summaryView({}, true, [], [], 0, n).tiles.find((t) => t.key === 'saved');
   assert.equal(tile(12).value, '12');
   assert.equal(tile(0).value, '0');

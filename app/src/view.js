@@ -306,7 +306,7 @@ export function summaryView(settings, autoAct, log, projects = [], waiting = nul
       { key: 'link', label: 'Duplicate budget', value: budgetValue(settings?.link) },
       { key: 'auto', label: 'Acting on new issues', value: autoAct !== true ? 'Off' : Array.isArray(projects) && projects.length > 0 ? `On in ${projects.join(', ')}` : 'On' },
       { key: 'queue', label: 'Waiting for a person', value: Number.isInteger(waiting) ? String(waiting) : 'Unknown', href: ASK_QUEUE_HREF },
-      { key: 'saved', label: 'Duplicate searches saved, 30 days', value: Number.isInteger(cleared) ? String(cleared) : 'Unknown' },
+      { key: 'saved', label: 'Cleared from duplicate review, 30 days', value: Number.isInteger(cleared) ? String(cleared) : 'Unknown' },
       { key: 'log', label: 'Recent decisions', value: String(count) },
     ],
   };

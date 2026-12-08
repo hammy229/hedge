@@ -6,8 +6,8 @@
 // budget may act on slightly fewer tickets than shown, and the log knows nothing about which
 // calls were right. It is a preview of how often Hedge would act, not of how often it errs.
 //
-// cleared is the other side: tickets the trigger really labelled as new reports, each one a
-// search for an earlier copy that nobody had to run. The panel and MCP only show calls.
+// cleared is the other side: tickets the trigger really labelled as new reports, which a
+// person did not have to check for an earlier copy. The panel and MCP only show calls.
 
 const finite = (x) => typeof x === 'number' && Number.isFinite(x);
 
@@ -27,9 +27,14 @@ export function whatIf(log, policy) {
       return { alpha: b.alpha, acts: open ? scores.filter((s) => finite(s) && s >= b.threshold).length : 0 };
     })
     .sort((a, b) => a.alpha - b.alpha);
-  const cleared = new Set();
+  // Each issue counts by its newest trigger call, so one cleared and later re-triaged as ask
+  // does not count.
+  const acted = new Map();
   for (const e of Array.isArray(log) ? log : []) {
-    if (e?.issueKey && e.via === 'trigger' && e.applied === true && e.decision === 'clear') cleared.add(e.issueKey);
+    if (!e?.issueKey || e.via !== 'trigger' || Number.isNaN(Date.parse(e.at))) continue;
+    const seen = acted.get(e.issueKey);
+    if (!seen || seen.at < e.at) acted.set(e.issueKey, e);
   }
-  return { tickets: scores.length, rows, cleared: cleared.size };
+  const cleared = [...acted.values()].filter((e) => e.applied === true && e.decision === 'clear').length;
+  return { tickets: scores.length, rows, cleared };
 }

@@ -103,4 +103,7 @@ test('cleared counts each ticket the trigger labelled as new once, and nothing i
   ], policy);
   assert.equal(out.cleared, 2);
   assert.equal(whatIf([], policy).cleared, 0);
+  // A newer trigger call that asks replaces the clear.
+  const later = { ...acted('P-1', 'ask', true), at: '2026-11-09T00:00:00.000Z' };
+  assert.equal(whatIf([acted('P-1', 'clear', true), later], policy).cleared, 0);
 });
