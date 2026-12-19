@@ -39,8 +39,8 @@ function Ticket({ row, onSending, onDone }) {
     onSending(1);
     invoke('answerQueued', { issueKey: row.key, ...payload })
       .then(
-        () => {
-          setAnswered(payload);
+        (saved) => {
+          setAnswered({ ...payload, saved: saved ?? null });
           onDone(row.key);
         },
         (e) => setError(answerStatus('failed', e?.message).error),
@@ -97,7 +97,7 @@ function Ticket({ row, onSending, onDone }) {
         ) : null}
 
         {answered ? (
-          <Text color="color.text.accent.blue">{answerStatus(answered.answer, null, answered.duplicateOf ?? null).text}</Text>
+          <Text color="color.text.accent.blue">{answerStatus(answered.answer, null, answered.duplicateOf ?? null, answered.saved).text}</Text>
         ) : null}
         {error ? <Text color="color.text.danger">{error}</Text> : null}
       </Stack>

@@ -182,11 +182,15 @@ export function answerChoices(candidates) {
   ];
 }
 
-// The line under the answer buttons of a queued ticket.
-export function answerStatus(state, error, duplicateOf = null) {
-  if (state === 'duplicate' && duplicateOf) return { done: true, text: `Thanks. It left the queue and is linked as a duplicate of ${duplicateOf}.` };
-  if (state === 'new') return { done: true, text: `Thanks. This is a new report, and it left the queue.` };
-  if (state === 'duplicate') return { done: true, text: 'Thanks. It left the queue. Add the duplicate link yourself.' };
+// The line under the answer buttons of a queued ticket. saved is what the answer resolver
+// returned: Jira can take an answer that Hedge's storage then fails to keep.
+export function answerStatus(state, error, duplicateOf = null, saved = null) {
+  const lost = saved?.unrecorded === true
+    ? ' Hedge could not save its own record of this answer, so the admin page will not count it. The ticket did leave the queue, so there is no need to answer again.'
+    : '';
+  if (state === 'duplicate' && duplicateOf) return { done: true, text: `Thanks. It left the queue and is linked as a duplicate of ${duplicateOf}.${lost}` };
+  if (state === 'new') return { done: true, text: `Thanks. This is a new report, and it left the queue.${lost}` };
+  if (state === 'duplicate') return { done: true, text: `Thanks. It left the queue. Add the duplicate link yourself.${lost}` };
   if (state === 'failed') return { done: false, error: failure(error) };
   return { done: false, error: null };
 }

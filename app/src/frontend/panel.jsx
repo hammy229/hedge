@@ -61,12 +61,14 @@ function Answer({ candidates }) {
   const [state, setState] = useState('idle');
   const [error, setError] = useState(null);
   const [duplicateOf, setDuplicateOf] = useState(null);
+  const [saved, setSaved] = useState(null);
   const send = (payload) => {
     setState('sending');
     setError(null);
     invoke('answer', payload).then(
-      () => {
+      (entry) => {
         setDuplicateOf(payload.duplicateOf ?? null);
+        setSaved(entry ?? null);
         setState(payload.answer);
       },
       (e) => {
@@ -75,7 +77,7 @@ function Answer({ candidates }) {
       },
     );
   };
-  const status = answerStatus(state, error, duplicateOf);
+  const status = answerStatus(state, error, duplicateOf, saved);
   if (status.done) return <Text color="color.text.accent.blue">{status.text}</Text>;
   return (
     <Stack space="space.075">

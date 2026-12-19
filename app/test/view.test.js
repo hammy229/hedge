@@ -249,6 +249,18 @@ test('answers are confirmed and counted in plain words', () => {
   assert.match(answersText(null), /could not be read/);
 });
 
+test('an answer Hedge could not record says so, without asking for it again', () => {
+  for (const [state, named] of [['new', null], ['duplicate', null], ['duplicate', 'P-1']]) {
+    const kept = answerStatus(state, null, named, { answer: state });
+    const lost = answerStatus(state, null, named, { answer: state, unrecorded: true });
+    assert.equal(lost.done, true);
+    assert.ok(lost.text.startsWith(kept.text));
+    assert.match(lost.text, /could not save its own record.*admin page will not count it/);
+    assert.doesNotMatch(lost.text, /Try again/);
+    assert.doesNotMatch(kept.text, /could not save/);
+  }
+});
+
 test('the queue tile links to the search and never shows an unknown count as zero', () => {
   const tile = (n) => summaryView({}, true, [], [], n).tiles.find((t) => t.key === 'queue');
   assert.equal(tile(4).value, '4');
