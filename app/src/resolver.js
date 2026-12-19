@@ -1,6 +1,6 @@
 // Backend for the issue panel and the admin page (UI Kit, src/frontend/).
 import ResolverModule from '@forge/resolver';
-import { answerSummary, readAnswer, saveAnswer } from './answers.js';
+import { answerSummary, requeueUnanswered, saveAnswer } from './answers.js';
 import { budgetOptions } from './budget.js';
 import { feedbackSummary, readFeedback, saveFeedback } from './feedback.js';
 import { forgetAccounts } from './forget.js';
@@ -33,7 +33,7 @@ export const handlers = {
     const admin = await administersAsUser(issueKey);
     const saved = await saveFeedback(store, { issueKey, verdict: payload?.verdict, shown: typeof payload?.shown === 'string' ? payload.shown : null, accountId: context?.accountId, admin });
     // An answered ticket stays out of the queue, whatever anyone thinks of the old call.
-    const requeued = (await readAnswer(store, issueKey)) ? null : await requeueAsUser(saved);
+    const requeued = await requeueUnanswered(store, saved, requeueAsUser);
     const pause = await checkAfterVerdict(store, saved);
     const out = { ...saved, paused: pause.paused && !pause.already, requeued };
     if (pause.unchecked) out.unchecked = pause.unchecked;

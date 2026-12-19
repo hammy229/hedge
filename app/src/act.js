@@ -49,9 +49,13 @@ export async function applyDecision(result, jira, route) {
 // ticket goes to the queue instead of staying cleared. Called as that person, so Jira's own
 // permissions decide whether they may edit the issue. The verdict is saved either way.
 export async function requeue(saved, jira, route) {
-  const label = LABELS[saved?.decision];
-  if (saved?.verdict !== 'wrong' || saved.applied !== true || !label || saved.decision === 'ask') return null;
-  return editLabels(saved.issueKey, [{ remove: label }, { add: LABELS.ask }], jira, route);
+  if (!movesToQueue(saved)) return null;
+  return editLabels(saved.issueKey, [{ remove: LABELS[saved.decision] }, { add: LABELS.ask }], jira, route);
+}
+
+// Whether a verdict sends its ticket back: a wrong one, on an action Hedge carried out.
+export function movesToQueue(saved) {
+  return saved?.verdict === 'wrong' && saved.applied === true && Boolean(LABELS[saved.decision]) && saved.decision !== 'ask';
 }
 
 // A person answered a ticket in the queue, so it leaves it.

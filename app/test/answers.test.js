@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { answerSummary, readAnswer, saveAnswer } from '../src/answers.js';
+import { answerSummary, readAnswer, requeueUnanswered, saveAnswer } from '../src/answers.js';
 import { LABELS, leaveQueue } from '../src/act.js';
 
 const memory = (decision) => {
@@ -91,4 +91,29 @@ test('an answer Jira took but storage refused still counts as answered, and is m
   const store = { set: async () => { throw new Error('storage down'); } };
   const out = await saveAnswer(store, ok, { issueKey: 'DEMO-7', answer: 'new', at: '2026-12-03T00:00:00Z' });
   assert.deepEqual(out, { issueKey: 'DEMO-7', answer: 'new', at: '2026-12-03T00:00:00Z', unrecorded: true });
+});
+
+test('a wrong verdict requeues a ticket only when nobody has answered it', async () => {
+  const saved = { issueKey: 'DEMO-9', decision: 'clear', applied: true, verdict: 'wrong' };
+  const moved = [];
+  const requeue = async (v) => {
+    moved.push(v.issueKey);
+    return { ok: true };
+  };
+  assert.deepEqual(await requeueUnanswered({ get: async () => undefined }, saved, requeue), { ok: true });
+  assert.equal(await requeueUnanswered({ get: async () => ({ answer: 'new' }) }, saved, requeue), null);
+  assert.deepEqual(moved, ['DEMO-9']);
+});
+
+test('an unreadable answer is reported, not thrown, so the saved verdict still reaches the pause check', async () => {
+  const down = { get: async () => { throw new Error('storage is down'); } };
+  const requeue = async () => assert.fail('a ticket that may be answered must stay put');
+  const wrong = { issueKey: 'DEMO-9', decision: 'clear', applied: true, verdict: 'wrong' };
+  const out = await requeueUnanswered(down, wrong, requeue);
+  assert.equal(out.ok, false);
+  assert.match(out.error, /could not read whether someone already answered/);
+  // Nothing would have moved for these, so there is nothing to report.
+  for (const other of [{ verdict: 'right' }, { applied: false }, { decision: 'ask' }]) {
+    assert.equal(await requeueUnanswered(down, { ...wrong, ...other }, requeue), null);
+  }
 });

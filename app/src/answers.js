@@ -11,6 +11,8 @@
 // A duplicate answer may name the earlier issue. Then the link is written first, so a
 // refused link leaves the ticket in the queue instead of dropping what the person said.
 
+import { movesToQueue } from './act.js';
+
 export const ANSWER_PREFIX = 'answer:';
 const ANSWERS = ['new', 'duplicate'];
 
@@ -50,4 +52,18 @@ export async function answerSummary(store) {
 
 export async function readAnswer(store, issueKey) {
   return (await store.get(`${ANSWER_PREFIX}${issueKey}`)) ?? null;
+}
+
+// After a wrong verdict: back to the queue, unless a person already answered the ticket. The
+// verdict is stored by then, so an answer that cannot be read is reported, not thrown:
+// throwing would tell the person their verdict was lost and skip the pause check after it.
+export async function requeueUnanswered(store, saved, requeue) {
+  if (!movesToQueue(saved)) return null;
+  let answer;
+  try {
+    answer = await readAnswer(store, saved.issueKey);
+  } catch {
+    return { ok: false, error: 'Hedge could not read whether someone already answered it.' };
+  }
+  return answer ? null : requeue(saved);
 }
