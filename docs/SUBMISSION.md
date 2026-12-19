@@ -6,6 +6,12 @@ with Atlassian MCP (`rovo:mcp`).
 
 ## Inspiration
 
+Across 16 public Jiras, 259,682 of 2.7 million issues were filed again after the original
+already existed. Leave out Mojang's public game tracker and it's still 72,403, or 3.2%.
+Across all 16 the original was a median 68 days old by then, and in Atlassian's own Jira it
+was 167. Nobody remembers a ticket from five months ago, so someone has to go search for it.
+([docs/problem.md](problem.md) has the command that counts this.)
+
 AI agents can already triage tickets. What they can't tell you is how often they'll be
 wrong. Ask a model how sure it is and it says 97%, and that number isn't tied to anything.
 I wanted a triage agent where the team sets the error rate and the agent proves it stays
