@@ -9,7 +9,8 @@
 //     first ones always ask, which would fill the hedge-ask queue with sample tickets;
 //   - projects outside the admin's list, when there is one (an empty list means all);
 //   - subtasks, which are pieces of an issue, not new reports;
-//   - an issue the trigger already handled, since Forge may deliver an event twice;
+//   - an issue the trigger already handled, since Forge may deliver an event twice, or one
+//     where storage cannot say whether it did;
 //   - a triage that could not read Jira: its "ask" says nothing about the ticket, and a
 //     label would stick, because the trigger only fires on create.
 //
@@ -33,7 +34,10 @@ export async function onCreated(event, { readAutoAct, readActProjects = async ()
   const projectKey = issue.fields?.project?.key ?? key.replace(/-\d+$/, '');
   if (!actsIn(await readActProjects(), projectKey)) return { skipped: 'Hedge does not act in this project.' };
   if (await seeding(projectKey)) return { skipped: 'Sample data is being added to this project.' };
-  if (await alreadyHandled(key)) return { skipped: 'This issue was already handled.' };
+  // Unknown is not "no": acting again could put an answered ticket back in the queue.
+  const handled = await alreadyHandled(key).catch(() => null);
+  if (handled === null) return { skipped: 'Hedge could not read whether this issue was already handled.' };
+  if (handled) return { skipped: 'This issue was already handled.' };
   // Jira's create event carries no labels, so a sample issue created after the seeding
   // lease ran out would get a full window read and a Failed row in the log. One small read
   // skips it first; if that read fails, the triage's own label check still stops it.

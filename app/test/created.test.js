@@ -168,3 +168,14 @@ test('labels that cannot be read leave the decision to the triage, which checks 
   assert.equal(d.calls.triage.length, 1);
   assert.equal(out.decision, 'clear');
 });
+
+test('an issue whose earlier handling cannot be read is left alone, since the event may be a repeat', async () => {
+  const d = deps();
+  d.alreadyHandled = async () => {
+    throw new Error('storage is down');
+  };
+  const out = await onCreated({ issue: { key: 'DEMO-77' } }, d);
+  assert.match(out.skipped, /could not read whether this issue was already handled/);
+  assert.equal(d.calls.triage.length, 0);
+  assert.equal(d.calls.apply.length, 0);
+});

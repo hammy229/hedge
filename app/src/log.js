@@ -68,16 +68,14 @@ const decisionKey = (issueKey) => `decision:${issueKey}`;
 // a panel view or agent call finishing at the same moment cannot overwrite it.
 const actedKey = (issueKey) => `acted:${issueKey}`;
 
+// null means no decision is stored. A failed read is thrown: taken for null, it would let
+// the trigger act twice on one issue, or tell a person Hedge never decided on their ticket.
 export async function readDecision(store, issueKey) {
-  try {
-    for (const k of [actedKey(issueKey), decisionKey(issueKey)]) {
-      const entry = await store.get(k);
-      if (entry && typeof entry === 'object' && entry.issueKey === issueKey) return entry;
-    }
-    return null;
-  } catch {
-    return null;
+  for (const k of [actedKey(issueKey), decisionKey(issueKey)]) {
+    const entry = await store.get(k);
+    if (entry && typeof entry === 'object' && entry.issueKey === issueKey) return entry;
   }
+  return null;
 }
 
 export async function record(store, result, meta) {

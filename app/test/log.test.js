@@ -131,3 +131,9 @@ test('an expired entry Forge has not removed yet does not block a new one', asyn
   await record(store, result, { via: 'panel', at: new Date(T).toISOString() });
   assert.equal((await readLog(store, T)).length, 1);
 });
+
+test('a decision that cannot be read is an error, not a ticket Hedge never saw', async () => {
+  const down = { get: async () => { throw new Error('storage is down'); } };
+  await assert.rejects(readDecision(down, 'PROJ-7'), /storage is down/);
+  assert.equal(await readDecision(memory(), 'PROJ-7'), null);
+});
