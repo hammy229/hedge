@@ -1,8 +1,7 @@
-# Submission text (draft)
+# Write-up
 
-The Devpost fields for Codegeist 2026, kept with the code so every number can be checked
-against the README before it goes in. Category: Apps for Software Teams. Bonus: Best app
-with Atlassian MCP (`rovo:mcp`).
+What Hedge is, how it was built and what it showed, in one place. Written for the Atlassian
+Codegeist 2026 Devpost form, which was not submitted; every number matches the README.
 
 ## Inspiration
 
@@ -45,7 +44,8 @@ tickets, certifies a threshold per budget. 300+ app tests and 300+ Python tests 
 ## Challenges
 
 - **The naive guarantee was wrong.** Duplicate tickets come in clusters, and the textbook test falsely certified 24.8% of draws with clusters of 10, against 10% allowed. Hedge uses a per-cluster bound (ADR 2, ADR 5).
-- **Tiny projects fooled the gate.** Replaying my own judge guide, a ten-issue project had a restated ticket cleared as new. Both gates now ask below 30 earlier issues, certified with that rule on a fresh draw (ADR 8).
+- **Tiny projects fooled the gate.** Replaying my own test guide, a ten-issue project had a restated ticket cleared as new. Both gates now ask below 30 earlier issues, certified with that rule on a fresh draw (ADR 8).
+- **Other scripts looked new.** The retriever reads ASCII words, so an exact copy of a ticket written in Japanese matched nothing and was cleared at every budget. Hedge now asks about any ticket it cannot read (ADR 14).
 - **Clearing everything is a hard baseline.** Only 2.1% of test tickets are duplicates, so a low error rate alone proves little. The README says so, and reports how much better than random Hedge's asks are (1.62x at 3%).
 
 ## Accomplishments
@@ -64,7 +64,7 @@ well as my gate (AURC 0.0126 against 0.0116). What it lacked was a threshold you
 Duplicate linking certified nothing at any budget, so the next step is a better retriever
 (a fine-tuned encoder) to make linking safe, and online threshold updates from people's verdicts.
 
-## Bonus: Best app with Atlassian MCP
+## Hedge as a permission check for other agents
 
 Hedge exposes three tools through `rovo:mcp`: `triage-issue` (may an agent act on this
 ticket, or must it ask?), `list-queue` and `explain-policy`. Any MCP agent, like Claude
@@ -72,17 +72,3 @@ Desktop, gets the same certified call as the panel, read as the calling user so 
 sees more than they can, and every call shows up in the admin log with source `mcp`. The
 idea is that Hedge is the permission check other agents call before they act.
 
-## Before submitting
-
-Steps only the account owner can do, in order:
-
-1. `forge login`, then from `app/`: `forge deploy -e development` and `forge deploy -e production`
-   (production has new scopes since 2.0.0, so existing installs need `forge install --upgrade`).
-2. Walk TESTING.md on the development site, including 5.7 to 5.9 and the gadget in step 6.
-3. Install from the shared link on a second, empty site and run sample data there. This is
-   the judges' path.
-4. Rebuild and redeploy the demo page: `cd app && npm run preview:build && cd preview/dist && npx vercel deploy --prod --yes --project hedge`.
-5. Record the video from VIDEO.md, upload it to YouTube as public, and paste the link here.
-6. Read this text once in your own words, then paste it into Devpost with the install link,
-   TESTING.md as the judge instructions, the category and the MCP bonus.
-7. After judging, revoke the Forge API token used for the CLI.

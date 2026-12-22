@@ -4,19 +4,16 @@
 
 [![CI](https://github.com/hammy229/hedge/actions/workflows/ci.yml/badge.svg)](https://github.com/hammy229/hedge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Hackathon: Atlassian Codegeist 2026](https://img.shields.io/badge/hackathon-Atlassian%20Codegeist%202026-orange.svg)](https://codegeist2026.devpost.com/)
-
-> **Hackathon project:** built for [Atlassian Codegeist 2026](https://codegeist2026.devpost.com/), Software Teams category, as a Forge app for Jira.
 
 **Live demo: [hedge-delta.vercel.app](https://hedge-delta.vercel.app/#demo)**, with a reel of the demo page running.
 
-**Links:** [Live demo](https://hedge-delta.vercel.app) · [The problem](docs/problem.md) · [Plan](docs/PLAN.md) · [Results](docs/results.md) · [Data](docs/data.md) · [Design decisions](docs/adr/) · [arhamdoshi.dev](https://arhamdoshi.dev) · [linkedin.com/in/arhamdoshi](https://linkedin.com/in/arhamdoshi)
+**Links:** [Live demo](https://hedge-delta.vercel.app) · [The problem](docs/problem.md) · [Plan](docs/PLAN.md) · [Write-up](docs/WRITEUP.md) · [Results](docs/results.md) · [Data](docs/data.md) · [Design decisions](docs/adr/) · [arhamdoshi.dev](https://arhamdoshi.dev) · [linkedin.com/in/arhamdoshi](https://linkedin.com/in/arhamdoshi)
 
-> Status: in progress for Atlassian Codegeist 2026 (due Dec 22, 2026). The certified 3% clear
-> policy ships in the app, with an issue panel, an admin error-budget dial, a decision log,
+> Status: finished (Dec 22, 2026). Started as an Atlassian Codegeist 2026 entry and completed
+> as a standalone project. The certified 3% clear policy ships in the app, with an issue panel, an admin error-budget dial, a decision log,
 > an opt-in trigger that labels new issues with Hedge's call, right-or-wrong verdicts that
 > pause Hedge when they show it is over budget, a project queue page, a dashboard gadget, and a Rovo agent.
-> It runs on a Forge development install, and a production build has an install link. Judges' steps are in [docs/TESTING.md](docs/TESTING.md).
+> It runs as a Forge app on Jira Cloud; [docs/TESTING.md](docs/TESTING.md) walks through it on an empty site.
 > See [docs/PLAN.md](docs/PLAN.md).
 
 ## See it
@@ -180,7 +177,7 @@ forge deploy && forge install --demo-site
 
 An existing install needs `forge install --upgrade` after a deploy that adds a scope (the
 issue panel and dial added `storage:app`), or storage calls fail and the dial cannot save.
-Judges' steps on a fresh site are in [docs/TESTING.md](docs/TESTING.md).
+A walkthrough on a fresh site is in [docs/TESTING.md](docs/TESTING.md).
 
 To reach the tools from an external MCP client, turn on "Expose tools via external MCP
 endpoint" for the app under Atlassian Administration, Apps, Sites, Connected apps. Then add
@@ -246,6 +243,8 @@ CI runs both suites on every push and pull request to main.
 
 ## Limitations and next steps
 
+- The retriever reads English and other Latin-alphabet text only, like the public Jiras it was
+  calibrated on. Tickets in another script always go to a person ([ADR 14](docs/adr/0014-ask-about-tickets-the-retriever-cannot-read.md)).
 - Only the clear action is certified and installed; the app always asks before calling a
   ticket a duplicate.
 - Duplicates are only 2.1% of test tickets, so the gate's gain over clearing everything is modest:
@@ -267,7 +266,7 @@ CI runs both suites on every push and pull request to main.
   other Jiras, so results are reported with and without it.
 - Public Apache-style Jira data is not a typical company's Jira. Cross-project results will show
   how far it transfers.
-- `rovo:mcp` and external MCP access are in Preview and may change before the deadline.
+- `rovo:mcp` and external MCP access are in Preview and may change.
 
 ## License
 

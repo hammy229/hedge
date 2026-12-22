@@ -1,7 +1,7 @@
 # Demo video script
 
-Codegeist asks for a public YouTube video under 5 minutes, with no copyrighted music. This
-script runs about 4:30. Every number in it comes from this repo, with the source named
+A walkthrough script for a video under 5 minutes, with no copyrighted music. Not recorded yet.
+It runs about 4:30. Every number in it comes from this repo, with the source named
 next to it, so the video says nothing the README cannot back up.
 
 Record on the development install (DEMO project seeded, budget 3%, acting on) at 1440 x 900,

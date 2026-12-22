@@ -8,7 +8,7 @@ These steps start from an empty Jira Cloud site. They take about fifteen minutes
 
 ## 1. Install
 
-1. Open the install link from the submission page and pick your site.
+1. Deploy and install the app on your site (README, Getting started), or open a shared install link and pick your site.
 2. Approve the scopes. Hedge asks for `read:jira-work` (to read tickets as the person
    viewing them), `write:jira-work` (for the optional sample data in step 2, and for the
    labels Hedge adds in step 5 if you turn acting on; it is off on a fresh install, so until
@@ -131,7 +131,7 @@ For an external agent over MCP:
 1. In **Atlassian Administration → Apps → Sites → Connected apps**, open Hedge and turn on
    "Expose tools via external MCP endpoint".
 2. Add `https://mcp.atlassian.com/forge/<appId>` to an MCP client such as Claude Desktop
-   (the app id is on the submission page).
+   (the app id is the last part of `app.id` in `app/manifest.yml`).
 3. Ask it: "Use Hedge to triage PROJ-12." The tool returns the same decision as the panel,
    and the decision shows up in the admin page log with source `mcp`.
 4. Ask "What is waiting for a person in DEMO?" to call `list-queue`.
