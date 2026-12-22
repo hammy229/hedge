@@ -82,7 +82,9 @@ export async function record(store, result, meta) {
   try {
     const entry = entryFor(result, meta);
     if (entry.issueKey && entry.via === 'trigger') await store.set(actedKey(entry.issueKey), entry);
-    else if (entry.issueKey) await store.set(decisionKey(entry.issueKey), entry, ttl(DECISION_DAYS));
+    // A failed read says nothing about the ticket, so it must not replace the call a verdict
+    // would be given on. It still goes in the log, which shows why it failed.
+    else if (entry.issueKey && result?.failed !== true) await store.set(decisionKey(entry.issueKey), entry, ttl(DECISION_DAYS));
     const k = logKey(entry);
     const old = await store.get(k);
     const fresh = Date.parse(old?.at) >= Date.parse(entry.at) - LOG_DAYS * DAY_MS;

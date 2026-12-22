@@ -137,3 +137,11 @@ test('a decision that cannot be read is an error, not a ticket Hedge never saw',
   await assert.rejects(readDecision(down, 'PROJ-7'), /storage is down/);
   assert.equal(await readDecision(memory(), 'PROJ-7'), null);
 });
+
+test('a failed panel triage is logged but keeps the earlier decision a verdict refers to', async () => {
+  const store = memory();
+  await record(store, result, { budgets: {}, via: 'panel', at: new Date(T).toISOString() });
+  await record(store, { issueKey: 'PROJ-7', decision: 'ask', failed: true, reason: 'Hedge could not triage this ticket (Jira returned 503), so a person decides.' }, { budgets: {}, via: 'panel', at: new Date(T + 1000).toISOString() });
+  assert.equal((await readDecision(store, 'PROJ-7')).decision, 'clear');
+  assert.ok((await readLog(store, T + 1000)).some((e) => e.decision === 'ask'));
+});

@@ -371,3 +371,11 @@ test('the summary counts the tickets Hedge cleared from duplicate review in 30 d
   assert.equal(tile(undefined).value, 'Unknown');
   assert.match(tile(12).label, /30 days/);
 });
+
+test('a triage that could not read Jira is an error with no verdict, not an ordinary ask', () => {
+  const v = panelView({ issueKey: 'P-1', decision: 'ask', failed: true, reason: 'Hedge could not triage this ticket (Jira returned 429), so a person decides.', candidates: [], budgets: { clear: 0.03 } });
+  assert.equal(v.kind, 'error');
+  assert.match(v.headline, /could not triage.*429/);
+  assert.equal(v.canReview, false);
+  assert.doesNotMatch(v.nextStep, /found no earlier issues/);
+});

@@ -62,11 +62,13 @@ function reasonParts(reason) {
 
 // What the issue panel shows for one triage result.
 export function panelView(result) {
-  if (!result || result.error) {
+  // failed: Jira could not be read, so Hedge made no call about the ticket. Shown as an
+  // error, never as an ordinary ask with Right and Wrong buttons.
+  if (!result || result.error || result.failed) {
     return {
       kind: 'error',
       lozenge: LOZENGE.ask,
-      headline: result?.error ?? 'Hedge did not return a decision.',
+      headline: result?.error ?? (result?.failed ? result.reason : null) ?? 'Hedge did not return a decision.',
       carriedOut: null,
       budget: null,
       nextStep: 'A person decides this ticket.',
