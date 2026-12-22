@@ -66,10 +66,17 @@ export async function seedingNow(store, projectKey, now = Date.now()) {
   }
 }
 
-// What the admin page shows about one project's seeding.
-export async function seedStatus(store, projectKey, total = seed.issues.length) {
+// What the admin page shows about one project's seeding. readProjectId, when given, names the
+// project's id now: progress saved for a project deleted and created again under the same
+// key belongs to the old one, and must not mark the new, empty one done. If the read fails,
+// the saved progress is shown and seedStep decides when the button is pressed.
+export async function seedStatus(store, projectKey, total = seed.issues.length, readProjectId = null) {
   const key = checkKey(projectKey);
-  const state = (await store.get(stateKey(key))) ?? { next: 0 };
+  let state = (await store.get(stateKey(key))) ?? { next: 0 };
+  if (readProjectId && state.next > 0) {
+    const id = await readProjectId(key).catch(() => null);
+    if (id !== null && id !== undefined && String(id) !== state.projectId) state = { next: 0 };
+  }
   return { projectKey: key, created: state.next, total, done: state.next >= total };
 }
 

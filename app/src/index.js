@@ -169,7 +169,7 @@ export function seedProject(projectKey) {
 }
 
 export function seedProgress(projectKey) {
-  return seedStatus(store, projectKey);
+  return seedStatus(store, projectKey, undefined, async (key) => (await jira(route`/rest/api/2/project/${key}`))?.id);
 }
 
 // Issue trigger: triage each new issue and carry the decision out, if the admin turned

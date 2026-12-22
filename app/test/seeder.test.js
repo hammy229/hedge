@@ -192,3 +192,13 @@ test('a project that does not exist or cannot be opened is named in plain words'
     message: 'There is no project NOPE that you can open. Create it first, then add the sample issues.',
   });
 });
+
+test('saved progress for a project created again under the same key does not mark the new one done', async () => {
+  const store = memory();
+  await seedStep({ jira: fakeJira().jira, store, projectKey: 'DEMO', items });
+  assert.equal((await seedStatus(store, 'DEMO', 5, async () => '10000')).done, true);
+  assert.deepEqual(await seedStatus(store, 'DEMO', 5, async () => '20000'), { projectKey: 'DEMO', created: 0, total: 5, done: false });
+  // A failed read shows what was saved; the button press checks the project again.
+  assert.equal((await seedStatus(store, 'DEMO', 5, async () => { throw new Error('down'); })).created, 5);
+});
+
