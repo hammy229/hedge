@@ -377,5 +377,5 @@ test('a triage that could not read Jira is an error with no verdict, not an ordi
   assert.equal(v.kind, 'error');
   assert.match(v.headline, /could not triage.*429/);
   assert.equal(v.canReview, false);
-  assert.doesNotMatch(v.nextStep, /found no earlier issues/);
+  assert.equal(v.nextStep, null, 'the reason already says a person decides');
 });

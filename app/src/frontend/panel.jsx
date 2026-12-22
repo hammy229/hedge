@@ -149,7 +149,7 @@ function Panel() {
   if (v.kind === 'error') {
     return (
       <SectionMessage appearance="warning" title={PANEL_TEXT.failedTitle}>
-        <Text>{`${v.headline} ${v.nextStep}`}</Text>
+        <Text>{[v.headline, v.nextStep].filter(Boolean).join(' ')}</Text>
       </SectionMessage>
     );
   }

@@ -71,7 +71,8 @@ export function panelView(result) {
       headline: result?.error ?? (result?.failed ? result.reason : null) ?? 'Hedge did not return a decision.',
       carriedOut: null,
       budget: null,
-      nextStep: 'A person decides this ticket.',
+      // A failed triage's reason already says a person decides.
+      nextStep: result?.failed ? null : 'A person decides this ticket.',
       reasons: [],
       notes: [],
       candidates: [],
