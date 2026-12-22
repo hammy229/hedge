@@ -1,0 +1,17 @@
+{
+  "about": "Texts the retriever can and cannot read, checked by ml/tests/test_readable.py and app/test/readable.test.js.",
+  "cases": [
+    { "name": "English", "text": "Login page crashes on submit\nBlank screen after the button", "readable": true },
+    { "name": "Spanish, accents and all", "text": "Error al iniciar sesión en la aplicación\nLa pantalla queda en blanco", "readable": true },
+    { "name": "Vietnamese, the most accented Latin script", "text": "Lỗi đăng nhập vào hệ thống\nMàn hình trắng sau khi nhấn nút", "readable": true },
+    { "name": "Japanese", "text": "ログイン画面でエラーが発生する\nボタンを押すと画面が真っ白になります", "readable": false },
+    { "name": "Russian", "text": "Ошибка при входе в систему\nПустой экран", "readable": false },
+    { "name": "Hindi, where vowel signs are marks and not letters", "text": "लॉगिन करते समय त्रुटि\nखाली स्क्रीन", "readable": false },
+    { "name": "Japanese with one English word", "text": "ログイン画面で API エラーが発生する\n", "readable": false },
+    { "name": "English quoting one Japanese label", "text": "The ログイン button does nothing on the settings page\n", "readable": true },
+    { "name": "exactly half", "text": "ab яз\n", "readable": true },
+    { "name": "numbers only", "text": "500 502\n", "readable": true },
+    { "name": "punctuation only", "text": "...\n", "readable": false },
+    { "name": "nothing", "text": "\n", "readable": false }
+  ]
+}
