@@ -92,7 +92,7 @@ test('a second caller holding no lease gets busy and creates nothing', async () 
   assert.equal(created.length, 0);
   await store.set('seed-lease:DEMO', { owner: 'someone-else', until: Date.now() - 1 });
   assert.equal((await seedStep({ jira, store, projectKey: 'DEMO', items })).done, true, 'an expired lease is taken over');
-  assert.equal(store.m.get('seed-lease:DEMO').until, 0, 'the lease is released');
+  assert.equal(store.m.get('seed-lease:DEMO').owner, null, 'the lease is released');
 });
 
 test('progress never moves backwards when another writer got further', async () => {
@@ -126,7 +126,7 @@ test('any other create error stops the step and keeps the progress', async () =>
   const store = memory();
   await assert.rejects(seedStep({ jira, store, projectKey: 'DEMO', items }), /403/);
   assert.deepEqual(await seedStatus(store, 'DEMO'), { projectKey: 'DEMO', created: 2, total: 150, done: false });
-  assert.equal(store.m.get('seed-lease:DEMO').until, 0, 'a failed step still releases its lease');
+  assert.equal(store.m.get('seed-lease:DEMO').owner, null, 'a failed step still releases its lease');
 });
 
 test('bad project keys and projects without a usable type are refused', async () => {
@@ -202,3 +202,15 @@ test('saved progress for a project created again under the same key does not mar
   assert.equal((await seedStatus(store, 'DEMO', 5, async () => { throw new Error('down'); })).created, 5);
 });
 
+test('the trigger stays out for a while after seeding, and Continue can start at once', async () => {
+  const { SETTLE_MS, seedingNow } = await import('../src/seeder.js');
+  const store = memory();
+  const stopAt = (n) => ({ failOn: (_f, i) => (i === n ? 'Jira returned 500' : null) });
+  await assert.rejects(seedStep({ jira: fakeJira(stopAt(2)).jira, store, projectKey: 'DEMO', items }));
+  const now = Date.now();
+  assert.equal(await seedingNow(store, 'DEMO', now), true);
+  assert.equal(await seedingNow(store, 'DEMO', now + SETTLE_MS + 1000), false);
+  const out = await seedStep({ jira: fakeJira().jira, store, projectKey: 'DEMO', items });
+  assert.equal(out.busy, undefined);
+  assert.equal(out.done, true);
+});

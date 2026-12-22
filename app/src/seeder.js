@@ -20,6 +20,10 @@ export const LABEL = SAMPLE_LABEL;
 // Leaves room for one slow create to finish before Forge's 25 s limit.
 export const DEADLINE_MS = 12000;
 export const LEASE_MS = 30000;
+// Jira delivers create events after the create returns, sometimes seconds later. The trigger
+// keeps out of a project this long after the last sample issue, so a late event for one that
+// carries no label (a project without a Labels field) is still skipped.
+export const SETTLE_MS = 60000;
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]{1,19}$/;
 const PREFERRED_TYPES = ['Bug', 'Task', 'Story'];
 const stateKey = (projectKey) => `seed:${projectKey}`;
@@ -124,8 +128,9 @@ export async function seedStep({
       await store.set(stateKey(key), state);
     }
   } finally {
-    // Forge storage rejects null values, so the lease is released by expiring it.
-    await store.set(leaseKey(key), { owner: null, until: 0 });
+    // Forge storage rejects null values, so the lease is released by giving it no owner. It
+    // still covers the project for SETTLE_MS, for the trigger's sake (seedingNow).
+    await store.set(leaseKey(key), { owner: null, until: Date.now() + SETTLE_MS });
   }
   return status();
 }
@@ -133,7 +138,8 @@ export async function seedStep({
 async function takeLease(store, key, owner) {
   const now = Date.now();
   const held = await store.get(leaseKey(key));
-  if (held && held.owner !== owner && held.until > now) return false;
+  // An ownerless lease is a released one, kept only so the trigger stays out (SETTLE_MS).
+  if (held && held.owner !== null && held.owner !== owner && held.until > now) return false;
   await store.set(leaseKey(key), { owner, until: now + LEASE_MS });
   // Read back: of two callers that both saw it free, only the last writer goes on.
   return (await store.get(leaseKey(key)))?.owner === owner;
