@@ -91,3 +91,15 @@ export function retrievalText(summary, description, projectKeys = []) {
   const p = retrievalParts(summary, description, projectKeys);
   return `${p.summary}\n${p.description}`;
 }
+
+// Whether the retriever can read this text. BM25 indexes ASCII words (bm25.js), as it did on
+// the English issues it was calibrated on. A ticket in Japanese or Russian has none, so it
+// matches nothing and would look new even when it copies an earlier one. True when there is
+// a word to index and at least half the letters are A to Z, so accented Latin text passes.
+// Same rule as readable() in ml/hedge/readable.py; fixtures/readable.json has the cases.
+export function readable(text) {
+  const t = String(text ?? '');
+  if (!/[a-z0-9]/i.test(t)) return false;
+  const letters = t.match(/\p{L}/gu) ?? [];
+  return letters.filter((c) => c <= 'z').length * 2 >= letters.length;
+}

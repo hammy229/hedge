@@ -10,7 +10,7 @@
 import { K, topK, windowScores } from './bm25.js';
 import { contextFeatures, featurize, scoreFeatures } from './features.js';
 import { RUNTIME, decide, score, policyProblem } from './gate.js';
-import { copyKey, retrievalParts, retrievalText } from './text.js';
+import { copyKey, readable, retrievalParts, retrievalText } from './text.js';
 
 const SHOWN = 3;
 
@@ -35,6 +35,7 @@ export function triage({ issue, window, projectKeys = [], policies, runtime = RU
   // Every feature must be a finite number, not only the ones a policy weighs: a policy
   // that happens to give a feature no weight must not let a broken input through.
   const broken = Object.keys(features).filter((name) => !Number.isFinite(features[name]));
+  const legible = readable(`${q.summary}\n${q.description}`);
   const refuse = (reason) => ({ decision: 'ask', reason });
   const guard = (action) => {
     if (broken.length > 0) return refuse(`Missing features: ${broken.join(', ')}.`);
@@ -42,6 +43,9 @@ export function triage({ issue, window, projectKeys = [], policies, runtime = RU
       return refuse(
         `This ticket repeats the text of ${window[copy].key}. Copies were left out of calibration, so ${action === 'link' ? 'linking' : 'clearing'} it is not covered.`,
       );
+    }
+    if (!legible) {
+      return refuse('Hedge reads English and other Latin-alphabet text. It cannot read enough of this ticket to compare it with earlier issues.');
     }
     const policy = checked(policies?.[action], action);
     // Below the minimum window the gate extrapolates past what calibration covered, so the
@@ -57,7 +61,7 @@ export function triage({ issue, window, projectKeys = [], policies, runtime = RU
   const clear = guard('clear');
   // The clear gate's score whatever the budget, even one that certified nothing, so the admin
   // page can say what another budget would have done. null: no budget would clear this.
-  const facts = { searched: window.length, candidates, gates: { link, clear }, clearScore: clearScore(features, policies?.clear, broken.length > 0 || copy !== -1 || window.length < (policies?.clear?.minWindow ?? Infinity)) };
+  const facts = { searched: window.length, candidates, gates: { link, clear }, clearScore: clearScore(features, policies?.clear, broken.length > 0 || copy !== -1 || !legible || window.length < (policies?.clear?.minWindow ?? Infinity)) };
   if (copy !== -1) facts.copyOf = window[copy].key;
 
   if (link.decision === 'act' && clear.decision === 'act') {
